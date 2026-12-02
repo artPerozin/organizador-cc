@@ -5,16 +5,20 @@ import { materia } from '@/domain/selectors'
 
 export const STORAGE_KEY = 'organizador-cc:v1'
 
-export function carregar(): AppState {
+/** Aceita só estado com o formato esperado (vale para localStorage e para dados vindos da nuvem). null = inválido. */
+export function validar(s: unknown): AppState | null {
+  const x = s as AppState | null
+  if (x?.v === 1 && Array.isArray(x.aulas) && Array.isArray(x.entregas) && x.status && x.notas && x.semestre) {
+    const base = criarEstadoInicial()
+    return { ...base, ...x, prefs: { ...base.prefs, ...x.prefs } } // tolera campos novos
+  }
+  return null
+}
+
+export function carregar(chave: string = STORAGE_KEY): AppState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const s = JSON.parse(raw) as AppState
-      if (s?.v === 1 && Array.isArray(s.aulas) && Array.isArray(s.entregas) && s.status && s.notas && s.semestre) {
-        const base = criarEstadoInicial()
-        return { ...base, ...s, prefs: { ...base.prefs, ...s.prefs } } // tolera campos novos
-      }
-    }
+    const raw = localStorage.getItem(chave)
+    if (raw) return validar(JSON.parse(raw)) ?? criarEstadoInicial()
   } catch { /* storage indisponível ou JSON corrompido: cai no estado inicial */ }
   return criarEstadoInicial()
 }
@@ -23,12 +27,14 @@ type Update = (fn: (s: AppState) => AppState) => void
 const Ctx = createContext<{ state: AppState; update: Update } | null>(null)
 
 /** `initial` existe para testes. Em produção carrega do localStorage. */
-export function StoreProvider({ children, initial }: { children: ReactNode; initial?: AppState }) {
-  const [state, setState] = useState<AppState>(() => initial ?? carregar())
+export function StoreProvider({ children, initial, chave = STORAGE_KEY, onSave }:
+  { children: ReactNode; initial?: AppState; chave?: string; onSave?: (s: AppState) => void }) {
+  const [state, setState] = useState<AppState>(() => initial ?? carregar(chave))
   const update = useCallback<Update>((fn) => setState(fn), [])
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) } catch { /* ignora quota/privado */ }
-  }, [state])
+    try { localStorage.setItem(chave, JSON.stringify(state)) } catch { /* ignora quota/privado */ }
+    onSave?.(state)
+  }, [state, chave, onSave])
   return <Ctx.Provider value={{ state, update }}>{children}</Ctx.Provider>
 }
 

@@ -81,3 +81,19 @@ button:not(:disabled):active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }
+
+/* Login e conta */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{width:min(420px,100%);display:flex;flex-direction:column;gap:16px;animation:entrar var(--dur-slow) var(--ease) both}
+.login-card h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.login-sub{margin:0;font-size:14px;color:var(--muted)}
+.login-erro{font-size:12px;font-weight:500;color:var(--blocked-fg)}
+.login-erro--geral{margin:0;padding:10px 12px;border:1px solid var(--blocked-bd);border-radius:var(--radius-sm);background:var(--blocked-bg);font-size:13px}
+.login-aviso{margin:0;padding:10px 12px;border:1px solid var(--done-bd);border-radius:var(--radius-sm);background:var(--done-bg);color:var(--done-fg);font-size:13px}
+.login-troca{min-height:40px;border:0;background:transparent;color:var(--text-2);font-size:13px;text-decoration:underline}
+.login-carregando{margin:0;min-height:100vh;display:grid;place-items:center;color:var(--muted)}
+.topbar-acoes{display:flex;align-items:center;gap:12px;min-width:0}
+.topbar-user{font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.aviso-nuvem{margin:0 0 -8px;padding:10px 16px;border:1px solid var(--doing-bd);border-radius:var(--radius-sm);background:var(--doing-bg);color:var(--doing-fg);font-size:13px}
+@media (max-width:720px){.topbar-user{display:none}}
+.login-grupo{display:flex;flex-direction:column;gap:6px}

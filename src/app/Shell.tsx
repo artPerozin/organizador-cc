@@ -1,6 +1,7 @@
 import { useLayoutEffect, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useStore } from '@/store/store'
+import { useAuth } from '@/auth/AuthProvider'
 
 const ic = (d: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
@@ -14,6 +15,7 @@ const ITENS = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const { state, update } = useStore()
+  const { configurado, user, sair } = useAuth()
   const aberta = state.prefs.navAberta
   const escuro = state.prefs.tema === 'escuro'
   useLayoutEffect(() => { document.documentElement.dataset.theme = escuro ? 'dark' : 'light' }, [escuro])
@@ -36,10 +38,18 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       <header className="topbar">
         <span>Organizador CC</span>
+        <div className="topbar-acoes">
+        {configurado && user && (
+          <>
+            <span className="topbar-user" title={user.email}>{user.email}</span>
+            <button type="button" className="btn" onClick={sair}>Sair</button>
+          </>
+        )}
         <button type="button" className="theme-btn" onClick={alternarTema} aria-pressed={escuro}
           aria-label={escuro ? 'Ativar modo claro' : 'Ativar modo escuro'} title={escuro ? 'Modo claro' : 'Modo escuro'}>
           {ic(escuro ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></> : <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />)}
         </button>
+        </div>
       </header>
       {children}
     </div>
