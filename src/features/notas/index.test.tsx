@@ -23,6 +23,9 @@ describe('Notas — visão tabela (A)', () => {
     expect(resumo().getByText('8,07')).toBeInTheDocument()
     expect(resumo().getByText('5,65')).toBeInTheDocument()
     expect(resumo().getByText('em 70% do peso')).toBeInTheDocument()
+    expect(resumo().getByText('de 10')).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent))
+      .toEqual(['Avaliação', 'Peso (%)', 'Nota (0–10)', 'Pontos na média', 'Situação', 'Remover'])
     expect(resumo().getByText('Precisa de média 1,17 no que falta (30% do peso)')).toBeInTheDocument()
     expect(screen.getByText('Média ≥ 6,0 e frequência ≥ 75%.')).toBeInTheDocument()
     const linha = (nome: string) => screen.getByRole('textbox', { name: `Nota de ${nome}` }).closest('tr')!
@@ -117,7 +120,8 @@ describe('Notas — visão simulador (B)', () => {
     const mfo = within(screen.getByRole('region', { name: 'MFO' }))
     expect(mfo.getByText('5,65')).toBeInTheDocument()
     expect(mfo.getByText('Tranquilo')).toBeInTheDocument()
-    expect(mfo.getByText('7,5')).toBeInTheDocument()
+    expect(mfo.getAllByRole('listitem').map((li) => li.textContent))
+      .toEqual(['Prova 1 · 30%7,5', 'Prova 2 · 30%—', 'Trabalho 1 · 20%8', 'Listas · 20%9'])
     expect(mfo.getByRole('status')).toHaveTextContent('Média final: 7,75 · passa') // slider de MFO segue em 7
     const eda = within(screen.getByRole('region', { name: 'EDA II' }))
     expect(eda.getByText('Precisa de média 3,17 no que falta (30% do peso)')).toBeInTheDocument()
@@ -134,9 +138,10 @@ describe('Notas — "+ Lançar nota"', () => {
     const form = within(screen.getByRole('form', { name: 'Lançar nota' }))
     const select = form.getByRole('combobox', { name: 'Avaliação pendente' })
     expect(select).toHaveFocus()
-    expect(select).toHaveDisplayValue('Prova 2 (30%)') // pendente da aba atual (EDA II)
-    expect(form.getAllByRole('option').map((o) => o.textContent)).toEqual(['Prova 2 (30%)', 'Trabalho 2 (15%)', 'Prova 2 (35%)', 'Prova 2 (30%)'])
-    await u.selectOptions(select, 'Trabalho 2 (15%)')
+    expect(select).toHaveDisplayValue('EDA II · Prova 2 (30%)') // pendente da aba atual
+    expect(form.getAllByRole('option').map((o) => o.textContent))
+      .toEqual(['EDA II · Prova 2 (30%)', 'COM · Trabalho 2 (15%)', 'COM · Prova 2 (35%)', 'MFO · Prova 2 (30%)'])
+    await u.selectOptions(select, 'COM · Trabalho 2 (15%)')
     await u.click(form.getByRole('button', { name: 'Lançar' }))
     expect(form.getByRole('alert')).toHaveTextContent('Digite uma nota de 0 a 10 (ex.: 7,5).')
     await u.type(form.getByRole('textbox', { name: 'Nota (0–10)' }), '8,5{Enter}')

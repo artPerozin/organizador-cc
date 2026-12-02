@@ -38,11 +38,10 @@ export function LancarNota({ ids, preferida, onFechar, onLancada }: {
       </> : <>
         <label className="field nt-lancar-aval">Avaliação pendente
           <select className="input" value={escolha} onChange={(e) => setEscolha(e.target.value)} autoFocus>
-            {grupos.map((g) => (
-              <optgroup key={g.id} label={`${materia(g.id)?.sigla ?? g.id} · ${materia(g.id)?.nome ?? ''}`}>
-                {g.pend.map((a) => <option key={a.id} value={`${g.id}\n${a.id}`}>{a.nome} ({fmtNum(a.peso)}%)</option>)}
-              </optgroup>
-            ))}
+            {/* sigla no texto da opção: com o select fechado, rótulo de optgroup não aparece e "Prova 2" fica ambíguo */}
+            {grupos.flatMap((g) => g.pend.map((a) => (
+              <option key={a.id} value={`${g.id}\n${a.id}`}>{materia(g.id)?.sigla ?? g.id} · {a.nome} ({fmtNum(a.peso)}%)</option>
+            )))}
           </select>
         </label>
         <label className="field nt-lancar-nota">Nota (0–10)
