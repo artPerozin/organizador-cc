@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { textoPeso } from '@/domain/selectors'
+import { entregasAtivas, textoPeso } from '@/domain/selectors'
 import { hoje } from '@/lib/datas'
 import { materiasCursando, useStore } from '@/store/store'
 import { Pill } from '@/ui/Pill'
@@ -17,12 +17,13 @@ export function VisaoLista({ seg }: { seg: ReactNode }) {
   const [tipo, setTipo] = useState<FiltroTipo>('Todos')
   const [materiaId, setMateriaId] = useState('')
   const ref = hoje()
-  const grupos = agrupar(filtrar(state.entregas, tipo, materiaId), ref).filter((g) => g.itens.length > 0)
+  const ativas = entregasAtivas(state)
+  const grupos = agrupar(filtrar(ativas, tipo, materiaId), ref).filter((g) => g.itens.length > 0)
 
   return (
     <>
       <div className="page-head">
-        <h1>Entregas e provas <span className="ent-h1-sub">{textoPendentes(pendentes(state.entregas))}</span></h1>
+        <h1>Entregas e provas <span className="ent-h1-sub">{textoPendentes(pendentes(ativas))}</span></h1>
         {seg}
       </div>
       <div className="ent-filtros">
@@ -55,6 +56,7 @@ export function VisaoLista({ seg }: { seg: ReactNode }) {
                       <span className="ent-data">{textoData(e)}</span>
                       <span className={estaAtrasada(e, ref) ? 'ent-rel ent-rel--atrasada' : 'ent-rel'}>{textoRelativo(e, ref)}</span>
                       <span className="ent-peso">{textoPeso(e, state.notas)}</span>
+                      {e.observacao && <span className="ent-obs">{e.observacao}</span>}
                     </label>
                   </li>
                 ))}
@@ -63,7 +65,7 @@ export function VisaoLista({ seg }: { seg: ReactNode }) {
           ))}
           {grupos.length === 0 && (
             <p className="card ent-vazio">
-              {state.entregas.length ? 'Nenhuma entrega com esses filtros.' : 'Nenhuma entrega ainda. Cadastre a primeira em "Nova entrega".'}
+              {ativas.length ? 'Nenhuma entrega com esses filtros.' : 'Nenhuma entrega ainda. Cadastre a primeira em "Nova entrega".'}
             </p>
           )}
         </div>

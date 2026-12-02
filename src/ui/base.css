@@ -47,5 +47,6 @@ a{color:var(--text-2)}
   .shell,.shell--wide{padding:12px 12px 96px}
   .nav{top:auto;bottom:12px;left:12px;right:12px;transform:none;flex-direction:row;justify-content:space-around}
   .nav .nav-toggle{display:none}
+  .nav a span{display:none}
   .page{padding:16px}
 }

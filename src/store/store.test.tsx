@@ -19,3 +19,13 @@ describe('store', () => {
     expect(materiasCursando(carregar()).sort()).toEqual(['COM', 'EDA2', 'MFO'])
   })
 })
+
+describe('store: formato inválido', () => {
+  it('JSON válido porém malformado cai no estado inicial; prefs parcial é completada', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, entregas: null }))
+    expect(carregar().entregas).toHaveLength(7)
+    const base = carregar()
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...base, prefs: { mapa: 'area' } }))
+    expect(carregar().prefs).toMatchObject({ mapa: 'area', semana: 'grade', navAberta: false })
+  })
+})

@@ -14,8 +14,11 @@ const novoId = () => `av-${Date.now().toString(36)}${Math.random().toString(36).
 export const adicionarAvaliacao = (materiaId: string, nome: string, peso: number, id = novoId()) =>
   naMateria(materiaId, (avs) => [...avs, { id, nome, peso, nota: null }])
 
-export const removerAvaliacao = (materiaId: string, id: string) =>
-  naMateria(materiaId, (avs) => avs.filter((a) => a.id !== id))
+// Contrato (ARQUITETURA): ao remover, entregas vinculadas perdem o vínculo (valeNota=false) em vez de ficarem órfãs.
+export const removerAvaliacao = (materiaId: string, id: string) => (s: AppState): AppState => {
+  const n = naMateria(materiaId, (avs) => avs.filter((a) => a.id !== id))(s)
+  return { ...n, entregas: n.entregas.map((e) => (e.avaliacaoId === id ? { ...e, avaliacaoId: null, valeNota: false } : e)) }
+}
 
 export const mudarVisao = (notas: Preferencias['notas']) => (s: AppState): AppState =>
   ({ ...s, prefs: { ...s.prefs, notas } })

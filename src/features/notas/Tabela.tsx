@@ -60,7 +60,11 @@ export function Tabela({ ids, atual, onTab, focarNovo }:
                         <td className="nt-num">{p === null ? '—' : fmt(p)}</td>
                         <td className={a.nota === null ? 'nt-st' : 'nt-st nt-st--ok'}>{a.nota === null ? 'pendente' : 'lançada'}</td>
                         <td><button type="button" className="nt-remover" aria-label={`Remover ${a.nome}`}
-                          onClick={() => update(removerAvaliacao(atual, a.id))}>×</button></td>
+                          onClick={() => {
+                            const vinc = state.entregas.filter((e) => e.avaliacaoId === a.id).length
+                            if ((a.nota !== null || vinc > 0) && !window.confirm(`Remover "${a.nome}"?${a.nota !== null ? ' A nota lançada será perdida.' : ''}${vinc ? ` ${vinc} entrega(s) deixarão de valer nota.` : ''}`)) return
+                            update(removerAvaliacao(atual, a.id))
+                          }}>×</button></td>
                       </tr>
                     )
                   })}

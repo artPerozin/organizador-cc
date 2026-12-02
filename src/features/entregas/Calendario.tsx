@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { entregasDoDia } from '@/domain/selectors'
+import { entregasAtivas, entregasDoDia } from '@/domain/selectors'
 import { diaCurto, gradeDoMes, hoje, nomeMes, parseISO } from '@/lib/datas'
 import { useStore } from '@/store/store'
 import { Pill } from '@/ui/Pill'
@@ -19,9 +19,9 @@ export function VisaoCalendario({ seg }: { seg: ReactNode }) {
   const mes0 = mes.getMonth()
   const celulas = gradeDoMes(ano, mes0)
   const semanas = Array.from({ length: celulas.length / 7 }, (_, i) => celulas.slice(i * 7, i * 7 + 7))
-  const atras = atrasadas(state.entregas, ref)
+  const atras = atrasadas(entregasAtivas(state), ref)
   const banner = textoAtrasadas(atras)
-  const prox = proximos7Dias(state.entregas, ref)
+  const prox = proximos7Dias(entregasAtivas(state), ref)
   const fecharForm = () => { setFormAberto(false); botaoNovo.current?.focus() }
 
   return (

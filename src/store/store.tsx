@@ -9,7 +9,10 @@ export function carregar(): AppState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const s = JSON.parse(raw) as AppState
-      if (s?.v === 1) return { ...criarEstadoInicial(), ...s } // tolera campos novos
+      if (s?.v === 1 && Array.isArray(s.aulas) && Array.isArray(s.entregas) && s.status && s.notas && s.semestre) {
+        const base = criarEstadoInicial()
+        return { ...base, ...s, prefs: { ...base.prefs, ...s.prefs } } // tolera campos novos
+      }
     }
   } catch { /* storage indisponível ou JSON corrompido: cai no estado inicial */ }
   return criarEstadoInicial()

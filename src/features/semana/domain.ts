@@ -1,6 +1,6 @@
 // Lógica pura da frente Semana. "Hoje"/"agora" sempre chegam por parâmetro (testável).
 import type { AppState, Aula, Entrega, Semestre, TipoEntrega } from '@/domain/types'
-import { entregasDoDia, materia, textoPeso } from '@/domain/selectors'
+import { entregasAtivas, entregasDoDia, materia, textoPeso } from '@/domain/selectors'
 import { materiasCursando } from '@/store/store'
 import { addDias, diaMes, diffDias, parseISO, toISO } from '@/lib/datas'
 
@@ -125,7 +125,7 @@ export function materiasDoSemestre(s: AppState): MateriaSemestre[] {
 /** RF-S4: dias do mês exibido com entrega/prova pendente (ponto vermelho). */
 export function diasComEntregaPendente(s: AppState, ano: number, mes0: number): Set<string> {
   const prefixo = toISO(new Date(ano, mes0, 1)).slice(0, 7)
-  return new Set(s.entregas.filter((e) => !e.entregue && e.data.startsWith(prefixo)).map((e) => e.data))
+  return new Set(entregasAtivas(s).filter((e) => !e.entregue && e.data.startsWith(prefixo)).map((e) => e.data))
 }
 
 export interface RascunhoAula { materiaId: string; dia: string; inicio: string; fim: string; sala: string; professor: string }

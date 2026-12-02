@@ -12,5 +12,8 @@ export function textoPeso(e: Entrega, notas: AppState['notas']): string {
   return e.tipo === 'Lista' ? `parte de ${a.nome} (${a.peso}%)` : `vale ${a.peso}%`
 }
 
+/** Entregas de matérias que ainda estão "cursando" (as demais ficam guardadas, mas fora das telas). */
+export const entregasAtivas = (s: AppState) => s.entregas.filter((e) => s.status[e.materiaId] === 'doing')
+
 export const entregasDoDia = (s: AppState, data: string) =>
-  s.entregas.filter((e) => e.data === data).sort((a, b) => a.hora.localeCompare(b.hora))
+  entregasAtivas(s).filter((e) => e.data === data).sort((a, b) => a.hora.localeCompare(b.hora))

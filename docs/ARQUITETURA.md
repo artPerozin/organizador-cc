@@ -26,8 +26,8 @@ src/
 Cada feature exporta `default` (página) em `index.tsx` e mantém **dentro da própria pasta**: `domain.ts` (lógica pura), `actions.ts` (atualizadores `(AppState)=>AppState`), componentes, CSS (`<feature>.css`, classes prefixadas `mapa-`, `sem-`, `ent-`, `nt-`) e testes.
 
 ## Contratos de integração entre frentes
-1. **Leitura global, escrita própria.** Cada frente só escreve na sua fatia: `mapa`→`status`; `semana`→`aulas`,`semestre`; `entregas`→`entregas`; `notas`→`notas`. Exceção única, documentada: `entregas` pode **acrescentar** uma `Avaliacao` (`{id, nome, peso:0, nota:null}`) em `notas[materiaId]` ao escolher "Nova avaliação…".
-2. Matérias de Semana/Entregas/Notas = `materiasCursando(state)` (store). Se a lista mudar (Mapa), as demais acompanham; `notas[id]` ausente = lista vazia.
+1. **Leitura global, escrita própria.** Cada frente só escreve na sua fatia: `mapa`→`status`; `semana`→`aulas`,`semestre`; `entregas`→`entregas`; `notas`→`notas`. Exceções documentadas: (a) `notas`, ao **remover** uma avaliação, desvincula as entregas que apontavam para ela (`avaliacaoId=null`, `valeNota=false`); (b) `entregas` pode **acrescentar** uma `Avaliacao` (`{id, nome, peso:0, nota:null}`) em `notas[materiaId]` ao escolher "Nova avaliação…".
+2. Matérias de Semana/Entregas/Notas = `materiasCursando(state)` (store). Entregas de matéria que saiu de "cursando" ficam guardadas mas **fora das telas** via `entregasAtivas(state)` (selectors) — usar sempre esse seletor, nunca `state.entregas` direto. Se a lista mudar (Mapa), as demais acompanham; `notas[id]` ausente = lista vazia.
 3. Peso exibido nas entregas = `textoPeso` (domain/selectors). Dias com entrega = `entregasDoDia`.
 4. Datas só via `lib/datas.ts` (hoje injetável via `vi.setSystemTime` nos testes).
 5. Preferência de visão por módulo em `prefs` (A/B). Alternador = `ui/Segmented`.

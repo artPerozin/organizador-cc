@@ -46,7 +46,7 @@ export default function Page() {
       {ids.length === 0 ? (
         <p className="nt-vazio">Nenhuma matéria cursando. Marque matérias como “Cursando” no <Link to="/mapa">Mapa de matérias</Link>.</p>
       ) : visao === 'tabela' ? (
-        <Tabela ids={ids} atual={atual} onTab={setTab} focarNovo={focarNovo} />
+        <Tabela ids={ids} atual={atual} onTab={(id) => { setFocarNovo(false); setTab(id) }} focarNovo={focarNovo} />
       ) : (
         <Simulador ids={ids} onEditar={(id) => { setTab(id); setFocarNovo(true); update(mudarVisao('tabela')) }} />
       )}

@@ -23,3 +23,21 @@ describe('selectors', () => {
     expect(Math.max(...CURRICULO.map((m) => m.fase))).toBe(9)
   })
 })
+
+describe('entregas órfãs e vínculo de avaliação', () => {
+  it('entregas de matéria que saiu de "cursando" somem das telas', async () => {
+    const { entregasAtivas } = await import('./selectors')
+    const s = criarEstadoInicial()
+    expect(entregasAtivas(s)).toHaveLength(7)
+    s.status.COM = 'none'
+    expect(entregasAtivas(s).map((x) => x.materiaId)).not.toContain('COM')
+    expect(entregasDoDia(s, '2026-12-07')).toEqual([]) // Trabalho 2 · COM
+  })
+  it('remover avaliação desvincula as entregas (sem vínculo morto)', async () => {
+    const { removerAvaliacao } = await import('@/features/notas/actions')
+    const s2 = removerAvaliacao('MFO', 'mfo-p2')(criarEstadoInicial())
+    const e3 = s2.entregas.find((x) => x.id === 'e3')!
+    expect(e3).toMatchObject({ avaliacaoId: null, valeNota: false })
+    expect(s2.notas.MFO.some((a) => a.id === 'mfo-p2')).toBe(false)
+  })
+})
