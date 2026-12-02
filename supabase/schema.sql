@@ -6,6 +6,9 @@ create table if not exists public.estado_usuario (
   atualizado_em timestamptz not null default now()
 );
 
+-- Projetos novos não dão acesso automático às tabelas: só contas logadas (authenticated) podem usá-la; anon não.
+grant select, insert, update, delete on public.estado_usuario to authenticated;
+
 -- RLS é o que protege os dados: sem estas políticas a chave pública (anon) não enxerga nada.
 alter table public.estado_usuario enable row level security;
 

@@ -6,7 +6,7 @@ Sem `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` o app roda em **modo local** (s
 
 ## Configurar (uma vez)
 1. https://supabase.com → *New project* (plano gratuito basta).
-2. *SQL Editor* → cole e execute `supabase/schema.sql`.
+2. *SQL Editor* → cole e execute `supabase/schema.sql` (inclui o `GRANT` para `authenticated`; sem ele o salvamento falha com "permission denied"). Se a tabela já existia, basta rodar a linha do `grant`.
 3. *Authentication → URL Configuration*: **Site URL** = `https://artperozin.github.io/organizador-cc/` e adicione a mesma URL em *Redirect URLs* (o link de confirmação de e-mail volta para ela).
 4. *Authentication → Providers → Email*: mantenha *Confirm email* ligado (recomendado).
 5. *Project Settings → API*: copie **Project URL** e a chave **anon / public**. **Nunca** use nem publique a `service_role`.
