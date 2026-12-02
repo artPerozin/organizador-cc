@@ -1,0 +1,62 @@
+import type { CSSProperties } from 'react'
+import { useStore } from '@/store/store'
+import { entregasDoDia } from '@/domain/selectors'
+import { diaCurto, diaMes, diaSemanaLongo, toISO } from '@/lib/datas'
+import { removerAula } from './actions'
+import { aulasDoDia, diasDaSemana, HORAS, hhmm, materiasDoSemestre, NOMES_DIA, posicaoAgora, posicaoBloco, siglaNome } from './domain'
+import { ChipEntrega } from './Chip'
+
+const pos = (vars: Record<string, number>) => vars as CSSProperties
+
+/** Visão grade (Semana·A): Seg–Sáb × 07:00–21:00, chips de entrega no topo do dia, linha "agora". */
+export function Grade({ semana, agora }: { semana: string; agora: Date }) {
+  const { state, update } = useStore()
+  const hoje = toISO(agora)
+  const dias = diasDaSemana(semana)
+  const tons = new Map(materiasDoSemestre(state).map((m, i) => [m.id, i % 3]))
+  const agoraMin = posicaoAgora(agora)
+
+  return (
+    <section aria-label="Grade semanal" className="sem-grade-box">
+      <div className="sem-grade">
+        <div aria-hidden="true" />
+        {dias.map((d) => (
+          <div key={d} className={d === hoje ? 'sem-dia sem-dia--hoje' : 'sem-dia'}>
+            <div className="sem-dia-nome">{diaCurto(d)}{d === hoje && ' · hoje'}</div>
+            {entregasDoDia(state, d).length > 0 && (
+              <div className="sem-chips">{entregasDoDia(state, d).map((e) => <ChipEntrega key={e.id} e={e} hoje={hoje} />)}</div>
+            )}
+          </div>
+        ))}
+        <div className="sem-horas" aria-hidden="true">{HORAS.map((h) => <div key={h} className="sem-hora">{h}</div>)}</div>
+        {dias.map((d) => (
+          <div key={d} className="sem-col">
+            <ul className="sem-col-lista" aria-label={`Aulas de ${diaSemanaLongo(d)}, ${diaMes(d)}`}>
+              {aulasDoDia(state, d).map((a) => {
+                const p = posicaoBloco(a.inicio, a.fim)
+                if (!p) return null
+                const { sigla, nome } = siglaNome(a.materiaId)
+                const remover = () => {
+                  if (window.confirm(`Remover a aula de ${sigla} (${NOMES_DIA[a.dia]}, ${a.inicio}–${a.fim}) de todas as semanas?`)) update(removerAula(a.id))
+                }
+                return (
+                  <li key={a.id} className={`sem-bloco sem-tom-${tons.get(a.materiaId) ?? 0}`} style={pos({ '--ini': p.ini, '--dur': p.dur })}>
+                    <div className="sem-bloco-sigla">{sigla}</div>
+                    <div className="sem-bloco-nome">{nome}</div>
+                    <div className="sem-bloco-info">{a.inicio}–{a.fim}{a.sala && ` · ${a.sala}`}</div>
+                    {a.professor && <div className="sem-bloco-info">{a.professor}</div>}
+                    <button type="button" className="sem-bloco-x" onClick={remover}
+                      aria-label={`Remover aula de ${sigla}, ${NOMES_DIA[a.dia]} ${a.inicio}–${a.fim}`} title="Remover aula">×</button>
+                  </li>
+                )
+              })}
+            </ul>
+            {d === hoje && agoraMin !== null && (
+              <div className="sem-agora" role="img" aria-label={`Agora, ${hhmm(agora)}`} style={pos({ '--ini': agoraMin })} />
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
