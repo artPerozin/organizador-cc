@@ -4,3 +4,13 @@ Requisitos: RF-E1…E7. Referência: `Entregas-A.dc.html`, `Entregas-B.dc.html`.
 Entregáveis: `domain.ts` (grupo atrasada/semana/próxima/entregue, relativo, filtros, próximos 7 dias, atrasadas) · `actions.ts` (`adicionar`, `alternarEntregue`, `criarAvaliacao`) · visão lista · formulário · visão calendário · `entregas.css` · testes.
 Aceitação: (1) seed com hoje=02/12/2026 produz grupos Atrasadas(1: Lista 5 EDA II)/Esta semana(2)/Próximas(3)/Entregues(1) e "6 pendentes"; (2) toggle move item entre grupos; (3) filtros por tipo e matéria; (4) formulário valida (título, matéria, tipo, data obrigatórios) e a nova entrega aparece nas duas visões; (5) "Vale nota" habilita/desabilita avaliação; "Nova avaliação…" cria avaliação em Notas e vincula; (6) calendário: chips por tipo, anel vermelho em atrasada, painel "Próximos 7 dias" (03/12, 04/12, 07/12 no seed), banner de atrasadas; (7) legenda e a11y.
 Dependências: contrato `notas` (somente append de Avaliacao). Não importa de `features/notas`.
+
+## Decisões e desvios (líder Entregas)
+- **Visões:** `Segmented` "Visão" (Lista | Calendário) no cabeçalho, persistido em `prefs.entregas` (ADR 0002).
+- **Grupo (RF-E2):** semana = Seg–Dom da semana de hoje (`inicioSemana` + 6); hoje entra em "Esta semana". "N pendentes" conta todas as entregas (ignora filtros), como no artefato; singular "1 pendente".
+- **Calendário:** `<table>` com `<caption>` (mês) para leitor de tela; tipo/atrasada/entregue também em texto oculto (`.ent-sr`) — estado nunca só por cor. Entregues aparecem riscadas (o artefato não mostra o caso). Dias de outro mês usam `--muted` em vez de `#A1A1AA` (contraste AA).
+- **"+ Nova entrega" (B):** o artefato só mostra o botão; abre o mesmo formulário da visão A na coluna lateral (com "Cancelar"), foco vai para Título e volta ao botão ao fechar/salvar.
+- **Painel "Próximos 7 dias":** pendentes de hoje até hoje+7. Linha auxiliar mostra peso só para Prova/Trabalho ("em 2 dias · vale 30%"); Lista mostra só o relativo ("amanhã"), como no artefato.
+- **Formulário:** matéria pré-selecionada (1ª cursando, como o select do artefato); avaliações = todas de `notas[materia]` (o artefato mostra um recorte ilustrativo) + "Nova avaliação…", que exige o nome e cria `{id, nome, peso:0, nota:null}` com id `<materia>-avN` sem reaproveitar ids ainda vinculados. Erros: `aria-invalid` + `aria-describedby`, foco no 1º campo inválido, erro some ao editar; confirmação em `role=status`.
+- **Ordem das matérias** nos selects = `materiasCursando` (ordem do currículo: EDA II, COM, MFO), não a do artefato (MFO, COM, EDA II).
+- **Select de matéria do filtro** tem nome acessível "Filtrar por matéria" (rótulo visível "Matéria") para não colidir com o do formulário.
