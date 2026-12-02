@@ -1,6 +1,6 @@
 :root {
   --bg: #E7E7EA; --panel: #F7F7F8; --card: #FFFFFF; --subtle: #FAFAFA;
-  --border: #E4E4E7; --border-strong: #A1A1AA; --line: #F4F4F5;
+  --border: #E4E4E7; --border-mid: #D4D4D8; --border-strong: #A1A1AA; --line: #F4F4F5;
   --text: #18181B; --text-2: #3F3F46; --muted: #52525B;
   --primary: #18181B; --on-primary: #FFFFFF; --focus: #1D4ED8; --today-bg: #EFF6FF; --today-bd: #93C5FD;
   --done-bg: #DCFCE7; --done-bd: #15803D; --done-fg: #14532D;
