@@ -40,8 +40,11 @@ a{color:var(--text-2)}
 .pill--lista{background:var(--card);border-color:var(--avail-bd);color:var(--text)}
 .pill--aula{background:var(--avail-bg);border-color:#D4D4D8;color:var(--text-2)}
 
+/* Utilitário de texto só para leitor de tela */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
 @media (max-width:720px){
-  .shell,.shell--wide{padding:12px 12px 84px}
+  .shell,.shell--wide{padding:12px 12px 96px}
   .nav{top:auto;bottom:12px;left:12px;right:12px;transform:none;flex-direction:row;justify-content:space-around}
   .nav .nav-toggle{display:none}
   .page{padding:16px}
