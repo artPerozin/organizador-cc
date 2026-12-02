@@ -1,0 +1,98 @@
+/* Frente Mapa — só tokens var(--…). Valores de layout traduzidos dos artboards Mapa·A e Mapa·B. */
+
+/* Cabeçalho */
+.mapa-titulo{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.mapa-cred{min-width:min(280px,100%)}
+.mapa-cred-txt{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--text-2)}
+.mapa-cred-txt strong{color:var(--text)}
+.mapa-barra{height:8px;background:var(--border);border-radius:4px;margin-top:6px}
+.mapa-barra>div{height:8px;border-radius:4px;background:var(--done-bd)}
+
+/* Cores por estado (cartão, nó, amostra da legenda) */
+.mapa-card,.mapa-no,.mapa-sw{border:1px solid}
+.mapa-st-done{background:var(--done-bg);border-color:var(--done-bd);color:var(--done-fg)}
+.mapa-st-doing{background:var(--doing-bg);border-color:var(--doing-bd);color:var(--doing-fg)}
+.mapa-st-avail{background:var(--avail-bg);border-color:var(--avail-bd);color:var(--avail-fg)}
+.mapa-st-blocked{background:var(--blocked-bg);border-color:var(--blocked-bd);color:var(--blocked-fg)}
+
+/* Legenda */
+.mapa-legenda-linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.mapa-legenda{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--text-2)}
+.mapa-legenda>span{display:flex;align-items:center;gap:6px}
+.mapa-sw{width:14px;height:14px;border-radius:4px;display:grid;place-items:center;font-size:9px;font-weight:700;line-height:1}
+.mapa-marcas{font-size:13px;color:var(--muted)}
+.mapa-marca{outline:2px solid var(--focus);outline-offset:1px;padding:0 4px;border-radius:3px}
+.mapa-marca--libera{outline-style:dashed}
+.mapa-legenda-extra{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.mapa-traco{display:inline-block;width:22px;border-top:2px solid var(--focus);vertical-align:middle;margin-right:6px}
+.mapa-traco--libera{border-top-style:dashed;margin:0 6px}
+.mapa-toggle{flex:0 0 auto;padding:9px 14px}
+.mapa-toggle--on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+
+/* Realce em relação à selecionada */
+.mapa-rel-sel{box-shadow:0 0 0 3px var(--focus)}
+.mapa-rel-dep{outline:2px dashed var(--focus);outline-offset:2px}
+.mapa-card.mapa-rel-pre{outline:2px solid var(--focus);outline-offset:2px}
+.mapa-no.mapa-rel-pre{box-shadow:0 0 0 2px var(--focus)}
+.mapa-card.mapa-rel-dim{opacity:.55}
+.mapa-no.mapa-rel-dim{opacity:.45}
+/* Foco em outra cor para não se confundir com as marcas azuis de pré-requisito/libera */
+.mapa-card:focus-visible,.mapa-no:focus-visible{outline:3px solid var(--text);outline-offset:3px;opacity:1}
+
+/* Visão A: colunas por fase */
+.mapa-grade-box{flex:999 1 640px;min-width:0;overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.mapa-grade{display:grid;grid-template-columns:repeat(9,minmax(92px,1fr));gap:10px;min-width:900px}
+.mapa-col{display:flex;flex-direction:column;gap:8px}
+.mapa-col-tit{margin:0;font-size:12px;font-weight:600;color:var(--muted);padding:0 2px 6px;border-bottom:1px solid var(--border)}
+.mapa-card{display:block;width:100%;text-align:left;border-radius:var(--radius-sm);padding:8px 9px;min-height:56px}
+.mapa-card-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.mapa-card-nome{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.3;margin-top:3px}
+
+/* Painel lateral (A) */
+.mapa-det{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.mapa-meta{font-size:12px;color:var(--muted)}
+.mapa-det h2{margin:6px 0 10px;font-size:20px;line-height:1.25}
+.mapa-det h3{margin:0;font-size:13px;font-weight:600;color:var(--text-2)}
+.mapa-det .mapa-det-marcar{margin-bottom:8px}
+.mapa-motivo{margin:10px 0 0;font-size:13px;color:var(--blocked-fg)}
+.mapa-vazio{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.mapa-lista{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mapa-lista button{width:100%;min-height:40px;display:flex;gap:8px;align-items:center;text-align:left;background:var(--subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px}
+.mapa-lista-g{width:16px;text-align:center}
+.mapa-lista-n{color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mapa-lista-r{font-size:11px;color:var(--muted)}
+
+/* Botões Cursei/Cursando/Não cursei: ui/Segmented com botões separados como no artefato */
+.mapa-marcar .seg{display:flex;gap:8px;border:0;overflow:visible}
+.mapa-marcar .seg button{flex:1;min-width:0;min-height:40px;padding:9px 8px;border-radius:var(--radius-sm);border:1px solid var(--border-strong)}
+.mapa-marcar .seg button[aria-pressed=true]{border-color:var(--primary)}
+
+/* Faixa "Matéria selecionada" (B) */
+.mapa-sel{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;padding:16px 20px}
+.mapa-sel-info{flex:1 1 300px;min-width:0}
+.mapa-sel-tit{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap}
+.mapa-sel-tit h2{margin:0;font-size:20px}
+.mapa-trilha{margin-top:6px;font-size:13px;color:var(--text-2)}
+.mapa-sel .mapa-motivo{margin-top:4px}
+.mapa-sel-grupo{flex:1 1 180px}
+.mapa-sel-grupo h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--text-2)}
+.mapa-sel .mapa-vazio{margin:0}
+.mapa-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mapa-chip{min-height:32px}
+.mapa-sel-acoes{flex:0 1 300px}
+
+/* Visão B: faixas de área × fase (posições em px vêm de domain.ts → LAYOUT) */
+.mapa-area-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 8px 0;overflow-x:auto}
+.mapa-area{position:relative;margin:0 auto}
+.mapa-faixa{position:absolute;left:0;right:0;background:var(--card);border-top:1px solid var(--border)}
+.mapa-faixa--alt{background:var(--subtle)}
+.mapa-faixa-rot{position:absolute;left:12px;width:116px;font-size:12px;font-weight:600;color:var(--text-2);line-height:1.3}
+.mapa-fase-rot{position:absolute;top:8px;width:104px;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+.mapa-arestas{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.mapa-aresta path{fill:none;stroke:var(--focus);stroke-width:2}
+.mapa-aresta polygon{fill:var(--focus)}
+.mapa-aresta--libera path{stroke-dasharray:6 4}
+.mapa-aresta--outra path{stroke:var(--border-strong);stroke-width:1}
+.mapa-aresta--outra polygon{fill:var(--border-strong)}
+/* width/height = GEO.W/GEO.H em domain.ts */
+.mapa-no{position:absolute;width:88px;height:36px;border-radius:7px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 8px}
