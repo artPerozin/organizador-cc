@@ -1,0 +1,93 @@
+/* Frente Notas — prefixo nt-. Só tokens. #D4D4D8 do wireframe não tem token: usa --border-mid se o orquestrador criar (requests-notas.md). */
+.nt-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.nt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nt-vazio{margin:0;font-size:14px;color:var(--muted)}
+.nt-erro{display:block;max-width:200px;margin-top:4px;font-size:12px;font-weight:500;color:var(--blocked-fg)}
+.nt-erro--linha{flex-basis:100%;max-width:none;margin:0}
+.nt-tabela .input[aria-invalid=true],.nt-lancar .input[aria-invalid=true]{border-color:var(--blocked-bd)}
+
+/* Abas (A) */
+.nt-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border-mid,var(--border-strong));overflow-x:auto}
+.nt-tab{min-height:44px;padding:10px 18px;font-size:14px;font-weight:600;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted)}
+.nt-tab[aria-selected=true]{border-bottom-color:var(--text);color:var(--text)}
+
+/* Tabela de avaliações (A) */
+.nt-avals{flex:999 1 600px;min-width:0;padding:18px 18px 20px}
+.nt-avals h2{margin:0 0 12px;font-size:18px}
+.nt-rolagem{overflow-x:auto}
+.nt-tabela{width:100%;border-collapse:collapse;min-width:560px}
+.nt-tabela th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border)}
+.nt-tabela th:nth-child(2),.nt-tabela th:nth-child(4){width:110px}
+.nt-tabela th:nth-child(3){width:120px}
+.nt-tabela th:nth-child(5){width:90px}
+.nt-tabela th:nth-child(6){width:44px}
+.nt-tabela td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.nt-tabela td.nt-nome{font-weight:600}
+.nt-num{font-variant-numeric:tabular-nums}
+.nt-tabela .input{padding:8px 10px}
+.nt-in-peso{width:80px}
+.nt-in-nota{width:90px}
+.nt-st{font-size:12px;color:var(--muted)}
+.nt-tabela td.nt-st{font-size:12px}
+.nt-st--ok{color:var(--done-fg)}
+.nt-remover{width:40px;height:40px;border:1px solid var(--border-mid,var(--border-strong));border-radius:6px;background:var(--card);color:var(--muted);font-size:16px}
+
+/* Nova avaliação (A) */
+.nt-novo{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:16px;padding-top:16px;border-top:1px dashed var(--border-mid,var(--border-strong))}
+.nt-novo-nome{flex:1 1 200px}
+.nt-novo-peso{width:110px}
+.nt-aviso{margin:12px 0 0;font-size:13px;color:var(--blocked-fg)}
+
+/* Resumo (A) e métricas (A/B) */
+.nt-lado{flex:1 1 280px;display:flex;flex-direction:column;gap:16px}
+.nt-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nt-topo h2{margin:0;font-size:14px;color:var(--text-2)}
+.nt-metricas{display:flex;gap:24px;margin-top:14px}
+.nt-rot{font-size:12px;color:var(--muted)}
+.nt-valor{font-size:32px;font-weight:700;letter-spacing:-.02em}
+.nt-msg{margin:14px 0 0;font-size:14px;font-weight:600}
+.nt-regra{padding:16px 20px;font-size:13px;color:var(--text-2)}
+.nt-regra h2{margin:0 0 6px;font-size:14px;color:var(--text)}
+.nt-regra p{margin:0}
+
+/* Barra 0–10 com marca em 6,0 */
+.nt-barra{margin-top:16px}
+.nt-trilho{position:relative;height:10px;background:var(--border);border-radius:5px}
+.nt-g,.nt-proj{position:absolute;left:0;top:0;height:100%;border-radius:inherit}
+.nt-g{background:var(--text-2)}
+.nt-proj{background:var(--border-mid,var(--border-strong))}
+.nt-meta{position:absolute;left:60%;top:-4px;width:2px;height:calc(100% + 8px);background:var(--blocked-bd)}
+.nt-escala{position:relative;height:14px;margin-top:6px;font-size:11px;color:var(--muted)}
+.nt-escala span{position:absolute;top:0}
+.nt-escala span:nth-child(1){left:0}
+.nt-escala span:nth-child(2){left:60%;transform:translateX(-50%)}
+.nt-escala span:nth-child(3){right:0}
+.nt-barra--sim{margin-top:0}
+.nt-barra--sim .nt-trilho{height:12px;border-radius:6px}
+
+/* Cartões + simulador (B) */
+.nt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px;align-items:start}
+.nt-card{display:flex;flex-direction:column;gap:14px}
+.nt-card .nt-topo{align-items:flex-start}
+.nt-card .nt-topo h2{font-size:18px;color:var(--text)}
+.nt-sub{font-size:13px;color:var(--muted)}
+.nt-card .nt-metricas{margin-top:0}
+.nt-card .nt-valor{font-size:30px}
+.nt-valor--parcial{color:var(--muted)}
+.nt-card .nt-msg{margin:0}
+.nt-card .btn{align-self:flex-start}
+.nt-sim{background:var(--subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
+.nt-sim .field{gap:8px}
+.nt-sim input[type=range]{width:100%;min-height:24px;margin:0}
+.nt-proj-linha{display:block;margin-top:6px;font-size:13px}
+.nt-ok{color:var(--done-fg)}
+.nt-bad{color:var(--blocked-fg)}
+.nt-itens{list-style:none;margin:0;padding:0}
+.nt-itens li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.nt-pend{color:var(--muted)}
+.nt-lanc{color:var(--text);font-weight:600}
+
+/* "+ Lançar nota" */
+.nt-lancar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.nt-lancar-aval{flex:1 1 240px}
+.nt-lancar-nota{width:140px}
