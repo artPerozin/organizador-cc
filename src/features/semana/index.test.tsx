@@ -44,6 +44,7 @@ describe('Semana · grade', () => {
     expect(within(cabecalho('Qui 03/12')).getByText('Lista 6 · EDA II')).toBeInTheDocument()
     expect(within(cabecalho('Sex 04/12')).getByText('Prova 2 · MFO')).toHaveClass('pill--prova')
     expect(cabecalho('Seg 30/11')).toHaveTextContent('Lista 5 · EDA II (atrasada)')
+    expect(cabecalho('Seg 30/11').querySelector('.sem-chip')).toHaveClass('sem-chip--atrasada')
 
     const agora = screen.getByRole('img', { name: 'Agora, 10:06' })
     expect(agora.parentElement).toContainElement(screen.getByRole('list', { name: 'Aulas de Quarta, 02/12' }))

@@ -15,5 +15,5 @@ Dependências: lê `entregas` (contrato fixo). Não importa de `features/entrega
 - Aulas de matéria que deixou de ser "cursando" ficam ocultas, não apagadas. Horários fora de 07:00–22:00 são recortados na grade (completos na agenda/mês).
 - **Período:** salva a cada mudança válida; término antes do começo mostra erro (`role=alert`) e não salva. Datas nas bordas contam como dentro.
 - Tons dos blocos: os 3 cinzas do wireframe pela ordem da primeira aula da semana (MFO, COM, EDA II), em ciclo. `#D4D4D8` não é token → `color-mix` de tokens (pedido aberto).
-- Botões ‹ › com 40 px (wireframe: 32/36) por RNF-1. A linha "agora" atualiza a cada 30 s.
+- Botões ‹ › com 40 px (wireframe: 32/36) por RNF-1. A linha "agora" atualiza a cada 30 s. O nome acessível do mini calendário leva o ano ("Calendário de dezembro 2026"; o wireframe diz "Calendário de dezembro").
 - Testes de UI usam `vi.useFakeTimers({ shouldAdvanceTime: true })`: o `asyncWrapper` do Testing Library espera um `setTimeout(0)` real e trava com timers 100 % falsos do Vitest.
