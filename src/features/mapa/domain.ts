@@ -104,7 +104,7 @@ export const LANES: { rotulo: string; linhas: string[][] }[] = [
   { rotulo: 'Extensão e optativas', linhas: [['UCE1', 'UCE2', 'UCE3', 'UCE4', 'UCE5', 'OP1', 'OP4'], ['OP2', 'OP5'], ['OP3', 'ATC']] },
 ]
 // W e H também estão em .mapa-no (mapa.css).
-export const GEO = { LABEL: 140, COLW: 104, W: 88, H: 36, ROWH: 46, HEAD: 34, PADT: 12, PADB: 8 }
+export const GEO = { LABEL: 140, COLW: 104, W: 88, H: 40, ROWH: 46, HEAD: 34, PADT: 12, PADB: 8 }
 
 export interface Pos { l: number; t: number }
 function montarLayout() {

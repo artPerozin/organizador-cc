@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AppState } from '@/domain/types'
 import { criarEstadoInicial } from '@/data/seed'
+import { materia } from '@/domain/selectors'
 
 export const STORAGE_KEY = 'organizador-cc:v1'
 
@@ -38,5 +39,7 @@ export function useStore() {
   return c
 }
 
+// Ordem estável: fases mais avançadas primeiro (MFO, COM, EDA II no seed — como nos wireframes).
 export const materiasCursando = (s: AppState) =>
   Object.keys(s.status).filter((id) => s.status[id] === 'doing')
+    .sort((a, b) => (materia(b)?.fase ?? 0) - (materia(a)?.fase ?? 0) || a.localeCompare(b))

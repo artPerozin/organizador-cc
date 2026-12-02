@@ -38,7 +38,7 @@ export function calc(avs: Avaliacao[]): Resumo {
   const need = rw > 0 ? limpa((MEDIA_MINIMA - g) / (rw / 100)) : null
   let msg: string, tom: TomNota
   if (need === null) {
-    const passou = g >= MEDIA_MINIMA
+    const passou = Math.round(g * 100) / 100 >= MEDIA_MINIMA // decide sobre o valor exibido (2 casas)
     msg = `Média final ${fmt(g)}, ${passou ? 'passou' : 'abaixo de 6,0'}`
     tom = passou ? 'ok' : 'bad'
   } else if (need <= 0) { msg = 'Você já garantiu a média 6,0'; tom = 'ok' }
@@ -52,7 +52,7 @@ export function calc(avs: Avaliacao[]): Resumo {
 
 /** Simulador (Notas-B): média final se tirar `h` em todo o peso restante. */
 export const projetar = (r: Resumo, h: number) => limpa(r.g + (r.rw / 100) * h)
-export const passa = (media: number) => media >= MEDIA_MINIMA
+export const passa = (media: number) => Math.round(media * 100) / 100 >= MEDIA_MINIMA
 
 /** Largura da barra 0–10 em %. */
 export const pct = (x: number) => `${Math.min(100, Math.max(0, x * 10))}%`

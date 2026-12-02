@@ -11,8 +11,10 @@ a{color:var(--text-2)}
 .nav{position:fixed;left:20px;top:50%;transform:translateY(-50%);z-index:20;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;gap:6px}
 .nav a,.nav button{height:44px;min-width:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:var(--text-2);text-decoration:none;font-size:14px;font-weight:500}
 .nav a[aria-current=page]{background:var(--primary);color:var(--on-primary)}
+.nav a:hover,.nav button:hover{background:var(--subtle)}
+.nav a[aria-current=page]:hover{background:var(--primary)}
 .nav hr{width:100%;border:0;border-top:1px solid var(--border);margin:2px 0}
-.topbar{position:sticky;top:16px;z-index:15;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:14px 24px;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.topbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:16px;z-index:15;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:14px 24px;font-size:17px;font-weight:700;letter-spacing:-.01em}
 .page{flex:1;min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:32px;display:flex;flex-direction:column;gap:24px}
 .page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .page-head h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.01em}
@@ -26,7 +28,7 @@ a{color:var(--text-2)}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--text-2)}
 .input{padding:9px 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--card);font-size:14px;color:var(--text)}
 .seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:var(--radius-sm);overflow:hidden}
-.seg button{padding:9px 14px;border:0;background:var(--card);font-size:13px;font-weight:600}
+.seg button{min-height:40px;padding:9px 14px;border:0;background:var(--card);font-size:13px;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
 
 /* Pill / status (mesmos tons dos wireframes) */
@@ -36,9 +38,9 @@ a{color:var(--text-2)}
 .pill--avail{background:var(--avail-bg);border-color:var(--avail-bd);color:var(--avail-fg)}
 .pill--blocked,.pill--bad{background:var(--blocked-bg);border-color:var(--blocked-bd);color:var(--blocked-fg)}
 .pill--prova{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
-.pill--trabalho{background:#D4D4D8;border-color:var(--border-strong);color:var(--text)}
+.pill--trabalho{background:var(--border-mid);border-color:var(--border-strong);color:var(--text)}
 .pill--lista{background:var(--card);border-color:var(--avail-bd);color:var(--text)}
-.pill--aula{background:var(--avail-bg);border-color:#D4D4D8;color:var(--text-2)}
+.pill--aula{background:var(--avail-bg);border-color:var(--border-mid);color:var(--text-2)}
 
 /* Utilitário de texto só para leitor de tela */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -49,4 +51,33 @@ a{color:var(--text-2)}
   .nav .nav-toggle{display:none}
   .nav a span{display:none}
   .page{padding:16px}
+}
+
+/* ---------- Movimento ---------- */
+a,button,input,select,textarea,.pill,.card,.seg button{
+  transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),opacity var(--dur) var(--ease),transform var(--dur-fast) var(--ease);
+}
+button:not(:disabled):active{transform:scale(.97)}
+.btn:not(:disabled):hover{border-color:var(--text-2)}
+.btn--primary:not(:disabled):hover{filter:brightness(1.12)}
+.nav a:active,.nav button:active{transform:scale(.94)}
+.theme-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text-2)}
+.theme-btn:hover{background:var(--subtle);color:var(--text)}
+.theme-btn svg{transition:transform var(--dur-slow) var(--ease)}
+.theme-btn:hover svg{transform:rotate(18deg)}
+
+@keyframes entrar{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes aparecer{from{opacity:0}to{opacity:1}}
+.page{animation:entrar var(--dur-slow) var(--ease) both}
+.page-head{animation:aparecer var(--dur-slow) var(--ease) both}
+/* raízes das visões A/B: entram ao alternar o Segmented */
+.mapa-grade-box,.mapa-area-box,.sem-grade-box,.sem-mes-box,.sem-ag-lista,.ent-corpo,.nt-avals,.nt-cards{animation:entrar var(--dur-slow) var(--ease) both}
+/* barras e anéis acompanham a mudança de valor */
+.mapa-barra>div,.nt-g,.nt-proj{transition:width var(--dur-slow) var(--ease)}
+/* troca de tema: cross-fade das superfícies (classe só existe durante a troca) */
+.tema-anim,.tema-anim *,.tema-anim *::before,.tema-anim *::after{
+  transition:background-color 360ms var(--ease),color 360ms var(--ease),border-color 360ms var(--ease),fill 360ms var(--ease),stroke 360ms var(--ease) !important}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 }

@@ -21,3 +21,17 @@ describe('datas', () => {
     expect(g.filter((c) => c.doMes)).toHaveLength(31)
   })
 })
+
+import { diffDias } from './datas'
+describe('datas — bordas', () => {
+  it('diffDias e relativo', () => {
+    expect(diffDias('2026-12-04', '2026-12-02')).toBe(2)
+    expect(diffDias('2026-03-29', '2026-03-28')).toBe(1) // mudança de horário de verão não quebra
+    expect(relativo('2026-12-02', '2026-12-02')).toBe('hoje')
+    expect(relativo('2026-12-01', '2026-12-02')).toBe('atrasada há 1 dia')
+  })
+  it('virada de ano e mês de 6 semanas', () => {
+    expect(inicioSemana('2027-01-01')).toBe('2026-12-28')
+    expect(gradeDoMes(2026, 7)).toHaveLength(42) // ago/2026 começa no sábado
+  })
+})

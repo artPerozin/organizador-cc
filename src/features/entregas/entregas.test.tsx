@@ -59,7 +59,7 @@ describe('Entregas · visão lista (A)', () => {
     expect(tipos.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'false')
     expect(itens()).toHaveLength(3)
     const materia = screen.getByRole('combobox', { name: 'Filtrar por matéria' })
-    expect(within(materia).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas', 'EDA II', 'COM', 'MFO'])
+    expect(within(materia).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas', 'MFO', 'COM', 'EDA II'])
     await user.selectOptions(materia, 'COM')
     expect(itens().map(tituloDo)).toEqual(['Prova 2 · COM'])
     await user.click(tipos.getByRole('button', { name: 'Todos' }))
@@ -86,7 +86,7 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
     expect(form().queryByText('Informe o título.')).toBeNull() // erro some ao corrigir
     const materia = form().getByRole('combobox', { name: 'Matéria' })
     expect(within(materia).getAllByRole('option').map((o) => o.textContent)).toEqual(
-      ['EDA II — Estrutura de Dados II', 'COM — Compiladores', 'MFO — Métodos Formais'])
+      ['MFO — Métodos Formais', 'COM — Compiladores', 'EDA II — Estrutura de Dados II'])
     await user.selectOptions(materia, 'MFO')
     await user.click(form().getByRole('radio', { name: 'Lista' }))
     fireEvent.change(form().getByLabelText('Data'), { target: { value: '2026-12-11' } })
@@ -195,6 +195,7 @@ describe('Entregas · visão calendário (B)', () => {
     // salvar pelo calendário: chip no dia, item no painel, formulário fecha
     await user.click(novo)
     await user.type(form().getByRole('textbox', { name: 'Título' }), 'Trabalho 3')
+    await user.selectOptions(form().getByRole('combobox', { name: 'Matéria' }), 'EDA2')
     await user.click(form().getByRole('radio', { name: 'Trabalho' }))
     fireEvent.change(form().getByLabelText('Data'), { target: { value: '2026-12-05' } })
     await user.click(form().getByRole('button', { name: 'Salvar entrega' }))

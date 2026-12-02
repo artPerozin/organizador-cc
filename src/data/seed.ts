@@ -14,6 +14,9 @@ const ent = (id: string, titulo: string, materiaId: string, tipo: Entrega['tipo'
   avaliacaoId: string, entregue = false): Entrega =>
   ({ id, titulo, materiaId, tipo, data, hora, valeNota: true, avaliacaoId, observacao: '', entregue })
 
+const temaDoSistema = (): 'claro' | 'escuro' =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+
 export function criarEstadoInicial(): AppState {
   const status: AppState['status'] = {}
   for (const c of CURRICULO) status[c.id] = CURSEI.includes(c.id) ? 'done' : CURSANDO.includes(c.id) ? 'doing' : 'none'
@@ -40,6 +43,6 @@ export function criarEstadoInicial(): AppState {
       ent('e6', 'Prova 2', 'COM', 'Prova', '2026-12-14', '13:00', 'com-p2'),
       ent('e7', 'Lista 5', 'MFO', 'Lista', '2026-11-27', '', 'mfo-listas', true),
     ],
-    prefs: { navAberta: false, mapa: 'fase', semana: 'grade', entregas: 'lista', notas: 'tabela' },
+    prefs: { navAberta: false, tema: temaDoSistema(), mapa: 'fase', semana: 'grade', entregas: 'lista', notas: 'tabela' },
   }
 }

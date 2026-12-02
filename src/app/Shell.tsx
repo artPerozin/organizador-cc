@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useStore } from '@/store/store'
 
@@ -15,6 +15,13 @@ const ITENS = [
 export function Shell({ children }: { children: ReactNode }) {
   const { state, update } = useStore()
   const aberta = state.prefs.navAberta
+  const escuro = state.prefs.tema === 'escuro'
+  useLayoutEffect(() => { document.documentElement.dataset.theme = escuro ? 'dark' : 'light' }, [escuro])
+  const alternarTema = () => {
+    const h = document.documentElement
+    h.classList.add('tema-anim'); setTimeout(() => h.classList.remove('tema-anim'), 420)
+    update((s) => ({ ...s, prefs: { ...s.prefs, tema: escuro ? 'claro' : 'escuro' } }))
+  }
   return (
     <div className={aberta ? 'shell shell--wide' : 'shell'}>
       <nav className="nav" aria-label="Principal">
@@ -27,7 +34,13 @@ export function Shell({ children }: { children: ReactNode }) {
           {ic(<path d={aberta ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />)}{aberta && <span>Recolher</span>}
         </button>
       </nav>
-      <header className="topbar">Organizador CC</header>
+      <header className="topbar">
+        <span>Organizador CC</span>
+        <button type="button" className="theme-btn" onClick={alternarTema} aria-pressed={escuro}
+          aria-label={escuro ? 'Ativar modo claro' : 'Ativar modo escuro'} title={escuro ? 'Modo claro' : 'Modo escuro'}>
+          {ic(escuro ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></> : <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />)}
+        </button>
+      </header>
       {children}
     </div>
   )

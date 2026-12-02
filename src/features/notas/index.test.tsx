@@ -16,7 +16,7 @@ describe('Notas — visão tabela (A)', () => {
     const u = userEvent.setup()
     montar()
     const abas = screen.getAllByRole('tab')
-    expect(abas.map((t) => t.textContent)).toEqual(['EDA II', 'COM', 'MFO']) // ordem do currículo (fase)
+    expect(abas.map((t) => t.textContent)).toEqual(['MFO', 'COM', 'EDA II']) // fases mais avançadas primeiro, como no artefato
     await u.click(screen.getByRole('tab', { name: 'MFO' }))
     expect(screen.getByRole('heading', { name: 'MFO · Métodos Formais' })).toBeInTheDocument()
     expect(resumo().getByText('Tranquilo')).toBeInTheDocument()
@@ -72,7 +72,7 @@ describe('Notas — visão tabela (A)', () => {
   it('COM: Atenção; setas do teclado trocam de aba', async () => {
     const u = userEvent.setup()
     montar()
-    screen.getByRole('tab', { name: 'EDA II' }).focus()
+    screen.getByRole('tab', { name: 'MFO' }).focus()
     await u.keyboard('{ArrowRight}')
     const com = screen.getByRole('tab', { name: 'COM' })
     expect(com).toHaveAttribute('aria-selected', 'true')
@@ -87,7 +87,8 @@ describe('Notas — visão tabela (A)', () => {
   it('nota fora de 0–10 é rejeitada com mensagem acessível e não é gravada', async () => {
     const u = userEvent.setup()
     montar()
-    const nota = screen.getByRole('textbox', { name: 'Nota de Prova 2' }) // EDA II
+    await u.click(screen.getByRole('tab', { name: 'EDA II' }))
+    const nota = screen.getByRole('textbox', { name: 'Nota de Prova 2' })
     await u.type(nota, '10,5')
     expect(nota).toHaveAttribute('aria-invalid', 'true')
     expect(nota).toHaveAccessibleDescription('Digite uma nota de 0 a 10 (ex.: 7,5).')
@@ -143,9 +144,9 @@ describe('Notas — "+ Lançar nota"', () => {
     const form = within(screen.getByRole('form', { name: 'Lançar nota' }))
     const select = form.getByRole('combobox', { name: 'Avaliação pendente' })
     expect(select).toHaveFocus()
-    expect(select).toHaveDisplayValue('EDA II · Prova 2 (30%)') // pendente da aba atual
+    expect(select).toHaveDisplayValue('MFO · Prova 2 (30%)') // pendente da aba atual
     expect(form.getAllByRole('option').map((o) => o.textContent))
-      .toEqual(['EDA II · Prova 2 (30%)', 'COM · Trabalho 2 (15%)', 'COM · Prova 2 (35%)', 'MFO · Prova 2 (30%)'])
+      .toEqual(['MFO · Prova 2 (30%)', 'COM · Trabalho 2 (15%)', 'COM · Prova 2 (35%)', 'EDA II · Prova 2 (30%)'])
     await u.selectOptions(select, 'COM · Trabalho 2 (15%)')
     await u.click(form.getByRole('button', { name: 'Lançar' }))
     expect(form.getByRole('alert')).toHaveTextContent('Digite uma nota de 0 a 10 (ex.: 7,5).')
@@ -189,10 +190,11 @@ describe('Notas — estados vazios', () => {
     expect(screen.getByRole('textbox', { name: 'Nova avaliação' })).toHaveFocus()
   })
 
-  it('avaliação com peso 0 (criada por Entregas) aparece e dispara aviso se soma ≠ 100', () => {
+  it('avaliação com peso 0 (criada por Entregas) aparece e dispara aviso se soma ≠ 100', async () => {
     const s = criarEstadoInicial()
     s.notas.EDA2 = [{ id: 'nova', nome: 'Lista 7', peso: 0, nota: null }]
     montar(s)
+    await userEvent.click(screen.getByRole('tab', { name: 'EDA II' }))
     expect(screen.getByRole('textbox', { name: 'Peso de Lista 7' })).toHaveValue('0')
     expect(screen.getByText('Os pesos somam 0% — ajuste para 100%.')).toBeInTheDocument()
   })

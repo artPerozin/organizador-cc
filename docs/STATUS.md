@@ -22,4 +22,8 @@ Ver `docs/adr/`.
 
 ## Auditoria final (Fable 5.2) — resultado
 Veredito: **aprovado com ressalvas**, sem achados críticos. Corrigidos: entregas órfãs (`entregasAtivas`), vínculo morto ao remover avaliação (desvincula + confirmação), observação da entrega exibida, roubo de foco nas abas de Notas, validação do localStorage (+ merge de `prefs`), rótulos da navegação em tela estreita. Testes adicionados para cada um.
-Abertos (menores): ordem das matérias em Notas/Entregas segue o currículo (EDA II, COM, MFO) e não a do artefato; arredondamento 5,995 → "6,00, abaixo de 6,0" (herdado do artefato); `.seg button` ~34 px; "hoje" não avança sozinho em Entregas; aula fora de 07–22h some da grade; cores soltas (`#D4D4D8`) em `base.css`/`semana.css`/`mapa.css` ainda sem migrar para `--border-mid`; lacunas de teste em `lib/datas`.
+Abertos (menores) — **resolvidos na rodada seguinte**: ordem das matérias (fases mais avançadas primeiro = MFO, COM, EDA II, como no artefato), arredondamento da aprovação (decide sobre o valor exibido), `.seg` e alvos de toque ≥ 40 px (Mapa B agora H=40), "hoje" reativo em Entregas (`useHoje`), aviso de aulas fora de 07–22h na grade, cores soltas migradas para `--border-mid`, contraste dos dias fora do mês (`--faint`), testes de datas.
+Ainda abertos: Semana sem edição de aula nem validação de sobreposição; `window.confirm` na remoção; Semana|Mês não persiste.
+
+## Tema e movimento
+Paleta clara com azul (primário `#1E40AF`) e **modo escuro azul-noite** por tokens (`:root[data-theme=dark]` em `ui/tokens.css`); alternador no topo, preferência em `prefs.tema` (padrão = sistema). Transições por tokens (`--ease`, `--dur*`), entrada de página/visão, barras animadas, cross-fade na troca de tema; tudo desligado com `prefers-reduced-motion`.

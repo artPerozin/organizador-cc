@@ -125,7 +125,7 @@ describe('layout da visão área', () => {
   })
 
   it('traçado reto na mesma linha e em cotovelo entre linhas, com seta', () => {
-    expect(tracado(LAYOUT.pos.AGT, LAYOUT.pos.LPG)).toEqual({ d: 'M236 64H246', seta: '245,59 252,64 245,69' })
+    expect(tracado(LAYOUT.pos.AGT, LAYOUT.pos.LPG)).toEqual({ d: 'M236 66H246', seta: '245,61 252,66 245,71' })
     expect(tracado(LAYOUT.pos.EDA1, LAYOUT.pos.TEG).d).toMatch(/^M\d+ \d+H\d+V\d+H\d+$/)
   })
 })

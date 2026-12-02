@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { entregasAtivas, textoPeso } from '@/domain/selectors'
-import { hoje } from '@/lib/datas'
+import { useHoje } from '@/lib/useHoje'
 import { materiasCursando, useStore } from '@/store/store'
 import { Pill } from '@/ui/Pill'
 import { alternarEntregue } from './actions'
@@ -16,7 +16,7 @@ export function VisaoLista({ seg }: { seg: ReactNode }) {
   const { state, update } = useStore()
   const [tipo, setTipo] = useState<FiltroTipo>('Todos')
   const [materiaId, setMateriaId] = useState('')
-  const ref = hoje()
+  const ref = useHoje()
   const ativas = entregasAtivas(state)
   const grupos = agrupar(filtrar(ativas, tipo, materiaId), ref).filter((g) => g.itens.length > 0)
 

@@ -14,3 +14,14 @@ describe('App shell', () => {
     expect(nav).toHaveTextContent('Mapa de matérias')
   })
 })
+
+describe('tema', () => {
+  it('alterna claro/escuro, aplica no <html> e persiste', async () => {
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    await userEvent.click(screen.getByRole('button', { name: 'Ativar modo escuro' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(JSON.parse(localStorage.getItem('organizador-cc:v1')!).prefs.tema).toBe('escuro')
+    expect(screen.getByRole('button', { name: 'Ativar modo claro' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})

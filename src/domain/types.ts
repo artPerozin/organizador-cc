@@ -56,6 +56,7 @@ export interface Avaliacao {
 
 export interface Preferencias {
   navAberta: boolean
+  tema: 'claro' | 'escuro' // padrão = preferência do sistema na primeira visita
   // Cada módulo tem duas visões (variantes A/B dos wireframes); ambas são mantidas.
   mapa: 'fase' | 'area'
   semana: 'grade' | 'agenda'

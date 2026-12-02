@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { entregasAtivas, entregasDoDia } from '@/domain/selectors'
-import { diaCurto, gradeDoMes, hoje, nomeMes, parseISO } from '@/lib/datas'
+import { diaCurto, gradeDoMes, nomeMes, parseISO } from '@/lib/datas'
+import { useHoje } from '@/lib/useHoje'
 import { useStore } from '@/store/store'
 import { Pill } from '@/ui/Pill'
 import { atrasadas, estaAtrasada, proximos7Dias, rotulo, rotuloCurto, subPainel, textoAtrasadas, tom } from './domain'
@@ -11,7 +12,7 @@ const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 /** Visão B: mês navegável com chips por tipo, legenda, "Próximos 7 dias" e banner de atrasadas (RF-E7). */
 export function VisaoCalendario({ seg }: { seg: ReactNode }) {
   const { state } = useStore()
-  const ref = hoje()
+  const ref = useHoje()
   const [mes, setMes] = useState(() => { const d = parseISO(ref); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [formAberto, setFormAberto] = useState(false)
   const botaoNovo = useRef<HTMLButtonElement>(null)

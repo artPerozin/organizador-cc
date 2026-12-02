@@ -1,4 +1,4 @@
-/* Frente Notas — prefixo nt-. Só tokens. #D4D4D8 do wireframe não tem token: usa --border-mid se o orquestrador criar (requests-notas.md). */
+/* Frente Notas — prefixo nt-. Só tokens. */
 .nt-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .nt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .nt-vazio{margin:0;font-size:14px;color:var(--muted)}

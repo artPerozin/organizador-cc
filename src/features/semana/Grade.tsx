@@ -15,6 +15,7 @@ export function Grade({ semana, agora }: { semana: string; agora: Date }) {
   const dias = diasDaSemana(semana)
   const tons = new Map(materiasDoSemestre(state).map((m, i) => [m.id, i % 3]))
   const agoraMin = posicaoAgora(agora)
+  const fora = dias.reduce((n, d) => n + aulasDoDia(state, d).filter((a) => !posicaoBloco(a.inicio, a.fim)).length, 0)
 
   return (
     <section aria-label="Grade semanal" className="sem-grade-box">
@@ -57,6 +58,7 @@ export function Grade({ semana, agora }: { semana: string; agora: Date }) {
           </div>
         ))}
       </div>
+      {fora > 0 && <p className="sem-aviso" role="note">{fora} aula(s) fora do horário 07:00–22:00 não aparece(m) na grade; veja na Agenda.</p>}
     </section>
   )
 }

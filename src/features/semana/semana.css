@@ -1,8 +1,7 @@
 /* Frente Semana — prefixo sem-. Só tokens de ui/tokens.css. */
 .sem{
   --sem-h:46px; /* altura de 1 h na grade */
-  /* #D4D4D8 dos wireframes ainda não é token (pedido em docs/coordination/requests-semana.md) */
-  --sem-cinza:color-mix(in srgb,var(--border-strong) 25%,var(--border));
+  --sem-cinza:var(--border-mid);
 }
 .sem-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
@@ -36,6 +35,7 @@
 .sem-bloco-nome{color:var(--text-2)}
 .sem-bloco-info{color:var(--muted);margin-top:4px}
 .sem-bloco-x{position:absolute;top:2px;right:2px;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:16px;line-height:1}
+.sem-bloco-x::after{content:'';position:absolute;inset:-6px} /* área de toque 40 px */
 .sem-bloco-x:hover{background:var(--card);color:var(--text)}
 .sem-agora{position:absolute;left:0;right:0;top:calc(var(--ini) * var(--sem-h) / 60);height:2px;background:var(--focus);z-index:1;pointer-events:none}
 .sem-agora::before{content:'';position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--focus)}
@@ -61,7 +61,7 @@
 .sem-mini-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-size:12px}
 .sem-mini-sem{color:var(--muted);font-weight:600;padding:4px 0}
 .sem-mini-dia{position:relative;padding:6px 0;border-radius:6px}
-.sem-mini-dia--fora{color:var(--border-strong)}
+.sem-mini-dia--fora{color:var(--faint)}
 .sem-mini-dia[aria-current=date]{background:var(--primary);color:var(--on-primary);font-weight:700}
 .sem-mini-ponto{position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--blocked-bd)}
 .sem-legenda{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}
@@ -94,7 +94,7 @@
 .sem-mes{width:100%;min-width:640px;border-collapse:collapse;table-layout:fixed}
 .sem-mes th{padding:6px;border-bottom:1px solid var(--sem-cinza);font-size:12px;font-weight:600;color:var(--muted);text-align:left}
 .sem-mes td{height:96px;padding:6px;border:1px solid var(--line);vertical-align:top}
-.sem-mes .sem-mes-fora{background:var(--subtle);color:var(--border-strong)}
+.sem-mes .sem-mes-fora{background:var(--subtle);color:var(--faint)}
 .sem-mes-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:600}
 .sem-mes td[aria-current=date] .sem-mes-num{background:var(--primary);color:var(--on-primary)}
 .sem-mes-itens{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:11px}
@@ -105,3 +105,4 @@
   .sem-ag-item{flex-wrap:wrap;gap:6px 14px}
   .sem-ag-titulo{flex-basis:100%}
 }
+.sem-aviso{margin:8px 4px 0;font-size:12px;color:var(--muted)}

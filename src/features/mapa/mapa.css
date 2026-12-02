@@ -78,7 +78,7 @@
 .mapa-sel-grupo h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--text-2)}
 .mapa-sel .mapa-vazio{margin:0}
 .mapa-chips{display:flex;flex-wrap:wrap;gap:6px}
-.mapa-chip{min-height:32px}
+.mapa-chip{min-height:40px}
 .mapa-sel-acoes{flex:0 1 300px}
 
 /* Visão B: faixas de área × fase (posições em px vêm de domain.ts → LAYOUT) */
@@ -92,7 +92,7 @@
 .mapa-aresta path{fill:none;stroke:var(--focus);stroke-width:2}
 .mapa-aresta polygon{fill:var(--focus)}
 .mapa-aresta--libera path{stroke-dasharray:6 4}
-.mapa-aresta--outra path{stroke:var(--border-strong);stroke-width:1}
-.mapa-aresta--outra polygon{fill:var(--border-strong)}
-/* width/height = GEO.W/GEO.H em domain.ts */
-.mapa-no{position:absolute;width:88px;height:36px;border-radius:7px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+.mapa-aresta--outra path{stroke:var(--border-mid);stroke-width:1}
+.mapa-aresta--outra polygon{fill:var(--border-mid)}
+/* width/height = GEO.W/GEO.H em domain.ts (H=40: alvo de toque RNF-1) */
+.mapa-no{position:absolute;width:88px;height:40px;border-radius:7px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 8px}

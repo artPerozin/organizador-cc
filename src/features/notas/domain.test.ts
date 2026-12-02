@@ -121,3 +121,10 @@ describe('entrada (RF-N7, aceitação 6)', () => {
     for (const t of ['101', '-5', 'x']) expect(lerPeso(t), t).toEqual({ ok: false, erro: ERRO_PESO })
   })
 })
+
+describe('arredondamento da aprovação', () => {
+  it('média 5,995 exibida como 6,00 é "passou" (decide sobre o valor exibido)', () => {
+    const r = calc([{ id: 'a', nome: 'A', peso: 50, nota: 5.99 }, { id: 'b', nome: 'B', peso: 50, nota: 6 }])
+    expect(r.msg).toBe('Média final 6,00, passou')
+  })
+})
