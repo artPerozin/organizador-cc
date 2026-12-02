@@ -64,6 +64,8 @@ describe('textos do item (RF-E4)', () => {
   it('relativo: atrasada há N dias, amanhã, em N dias, entregue', () => {
     expect(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'].map((id) => textoRelativo(por(id), HOJE))).toEqual(
       ['atrasada há 2 dias', 'amanhã', 'em 2 dias', 'em 5 dias', 'em 8 dias', 'em 12 dias', 'entregue'])
+    expect(textoRelativo(com({ data: HOJE }), HOJE)).toBe('hoje')
+    expect(textoRelativo(com({ data: '2026-12-01' }), HOJE)).toBe('atrasada há 1 dia')
   })
   it('chip do calendário abrevia Trabalho', () => {
     expect(rotuloCurto(por('e4'))).toBe('Trab. 2 · COM')

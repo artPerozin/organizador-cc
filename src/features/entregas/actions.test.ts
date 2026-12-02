@@ -30,8 +30,17 @@ describe('actions', () => {
     })
   })
 
+  it('"Nova avaliação…" sem "Vale nota" não cria avaliação', () => {
+    const s0 = criarEstadoInicial()
+    const s = adicionar({ ...r, avaliacao: NOVA_AVALIACAO, novaAvaliacao: 'X' })(s0)
+    expect(s.notas).toBe(s0.notas)
+    expect(s.entregas.at(-1)!.avaliacaoId).toBeNull()
+  })
+
   it('adicionar vincula avaliação existente', () => {
-    const s = adicionar({ ...r, valeNota: true, avaliacao: 'mfo-listas' })(criarEstadoInicial())
+    const s0 = criarEstadoInicial()
+    const s = adicionar({ ...r, valeNota: true, avaliacao: 'mfo-listas' })(s0)
+    expect(s.notas).toBe(s0.notas)
     const e = s.entregas.at(-1)!
     expect(e.avaliacaoId).toBe('mfo-listas')
     expect(textoPeso(e, s.notas)).toBe('parte de Listas (20%)')

@@ -29,6 +29,8 @@ export const textoPendentes = (n: number) => `${n} ${n === 1 ? 'pendente' : 'pen
 
 export type FiltroTipo = 'Todos' | TipoEntrega
 export const TIPOS: TipoEntrega[] = ['Lista', 'Trabalho', 'Prova']
+/** Tom de ui/Pill (e das classes .pill--*) por tipo. */
+export const tom = (t: TipoEntrega) => ({ Lista: 'lista', Trabalho: 'trabalho', Prova: 'prova' } as const)[t]
 /** RF-E5: tipo 'Todos' e materiaId '' não filtram. */
 export const filtrar = (es: Entrega[], tipo: FiltroTipo, materiaId: string) =>
   es.filter((e) => (tipo === 'Todos' || e.tipo === tipo) && (!materiaId || e.materiaId === materiaId))
