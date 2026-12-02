@@ -1,0 +1,6 @@
+# Frente SEMANA — dona de `src/features/semana/`
+Requisitos: RF-S1…S8. Referência: `Semana-A.dc.html`, `Semana-B.dc.html`.
+**Escreve:** `state.aulas`, `state.semestre`, `state.prefs.semana`. **Lê:** `materiasCursando`, `state.entregas` (somente leitura), `textoPeso`, `entregasDoDia`, `lib/datas`.
+Entregáveis: `domain.ts` (aulas da semana, agrupar por matéria "Seg e Qua · 08:00–10:00", posição do bloco/linha "agora", validação fim>início, filtro por período do semestre, dias com entrega) · `actions.ts` (`adicionarAula`, `definirSemestre`; remover/editar aula se couber sem fugir do escopo) · visão grade · visão agenda (+ mini calendário + lista de matérias) · visão mês (ADR 0004) · formulário "Adicionar aula" · `semana.css` · testes.
+Aceitação: (1) grade 07–21h Seg–Sáb com blocos nos horários do seed (MFO seg/qua 8–10, COM ter/qui 13–15, EDA II qua/sex 19–21); (2) semana de 30/11–05/12 com hoje fixado via fake timers; (3) chips de entrega no cabeçalho do dia; (4) agenda mostra "terminou" para aula já encerrada hoje; (5) pontos vermelhos no mini calendário em 30/11?, 03, 04, 07, 10, 14 (dias com entrega do seed — conferir regra: pendentes e entregues?) — decidir e documentar; (6) form valida e persiste; (7) navegação semana/mês/Hoje.
+Dependências: lê `entregas` (contrato fixo). Não importa de `features/entregas`.

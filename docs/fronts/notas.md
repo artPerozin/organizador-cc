@@ -1,0 +1,6 @@
+# Frente NOTAS — dona de `src/features/notas/`
+Requisitos: RF-N1…N7. Referência: `Notas-A.dc.html`, `Notas-B.dc.html` (funções `calc`, `fmt`, tabelas de tom).
+**Escreve:** `state.notas`, `state.prefs.notas`. **Lê:** `materiasCursando`, `materia()`, `MEDIA_MINIMA`.
+Entregáveis: `domain.ts` (`calc` com todas as regras de RF-N4, formatação pt-BR, parse vírgula/ponto, validação 0–10, projeção do simulador) · `actions.ts` (`lancarNota`, `mudarPeso`, `adicionarAvaliacao`, `removerAvaliacao`) · visão tabela (abas) · visão simulador (cards + slider) · botão "+ Lançar nota" (abre fluxo para lançar nota numa avaliação pendente) · `notas.css` · testes.
+Aceitação: (1) valores do seed: MFO garantido 6,75?/EDA II/COM conferidos por teste (calcular à mão e registrar); (2) todos os ramos de mensagem/tom de RF-N4 testados (inclui >10, ≤0, sem peso restante); (3) soma de pesos ≠100 mostra aviso; (4) remover/adicionar/editar atualiza resumo; (5) simulador: slider altera "Média final · passa/não passa"; (6) entrada com vírgula; nota fora de 0–10 rejeitada com mensagem; (7) a11y (labels, aria).
+Dependências: nenhuma. Entregas pode acrescentar avaliação com peso 0 → deve aparecer normalmente e disparar o aviso de pesos se soma ≠ 100.

@@ -1,0 +1,6 @@
+# Frente ENTREGAS — dona de `src/features/entregas/`
+Requisitos: RF-E1…E7. Referência: `Entregas-A.dc.html`, `Entregas-B.dc.html`.
+**Escreve:** `state.entregas`, `state.prefs.entregas` e (exceção) acrescenta `Avaliacao` em `state.notas[materiaId]` via "Nova avaliação…". **Lê:** `materiasCursando`, `state.notas`, `textoPeso`, `lib/datas`.
+Entregáveis: `domain.ts` (grupo atrasada/semana/próxima/entregue, relativo, filtros, próximos 7 dias, atrasadas) · `actions.ts` (`adicionar`, `alternarEntregue`, `criarAvaliacao`) · visão lista · formulário · visão calendário · `entregas.css` · testes.
+Aceitação: (1) seed com hoje=02/12/2026 produz grupos Atrasadas(1: Lista 5 EDA II)/Esta semana(2)/Próximas(3)/Entregues(1) e "6 pendentes"; (2) toggle move item entre grupos; (3) filtros por tipo e matéria; (4) formulário valida (título, matéria, tipo, data obrigatórios) e a nova entrega aparece nas duas visões; (5) "Vale nota" habilita/desabilita avaliação; "Nova avaliação…" cria avaliação em Notas e vincula; (6) calendário: chips por tipo, anel vermelho em atrasada, painel "Próximos 7 dias" (03/12, 04/12, 07/12 no seed), banner de atrasadas; (7) legenda e a11y.
+Dependências: contrato `notas` (somente append de Avaliacao). Não importa de `features/notas`.

@@ -1,0 +1,6 @@
+# Frente MAPA — dona de `src/features/mapa/`
+Requisitos: RF-M1…M8 (`docs/REQUISITOS.md`). Referência visual/lógica: artboards `Main.dc.html` (A) e `Mapa-B.dc.html` (B) do artefato; as regras de `computeAll`, destaques e trilha estão descritas lá e em REQUISITOS.
+**Escreve:** `state.status`, `state.prefs.mapa`. **Lê:** `CURRICULO`.
+Entregáveis: `domain.ts` (status derivado, motivo, créditos, ancestrais transitivos, dependentes) · `actions.ts` (`marcar(id, status)`) · visão fase · visão área (lanes + arestas; LANES do artefato: ver ADR/REQUISITOS RF-M8 — linhas/ordem por área definidas pelo líder a partir do artefato) · painel de detalhe compartilhado · `mapa.css` · testes.
+Aceitação: (1) estados e motivos exatos de RF-M3 (testar TCC I com <120 créditos, optativas, "Falta: …"); (2) créditos 'N de TOTAL' correto com seed (TOTAL = soma dos créditos do currículo); (3) clicar em matéria do painel navega; (4) marcar status recalcula legenda/contagens/progresso; (5) trilha transitiva ≠ realce direto da visão A; (6) toggle de ligações; (7) sem estado só-por-cor (glifos ✓ ◐ ○ ✕); (8) teclado.
+Dependências: nenhuma de outras frentes. Outras frentes dependem de `status` (já existe no contrato).

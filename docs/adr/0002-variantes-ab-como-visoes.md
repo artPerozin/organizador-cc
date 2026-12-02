@@ -1,0 +1,2 @@
+# 0002 — Variantes A e B viram visões alternáveis
+Os wireframes trazem duas propostas por módulo, sem indicar vencedora. Descartar uma seria simplificar sem justificativa; implementamos **ambas** com `Segmented` e preferência persistida (`prefs`). Visões: Mapa fase|área, Semana grade|agenda, Entregas lista|calendário, Notas tabela|simulador. Quando o time escolher uma, remover a outra é trivial (cada visão é um componente isolado).
