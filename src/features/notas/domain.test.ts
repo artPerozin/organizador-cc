@@ -1,0 +1,123 @@
+import { criarEstadoInicial } from '@/data/seed'
+import type { Avaliacao } from '@/domain/types'
+import { calc, fmt, fmtEntrada, fmtNum, lerNota, lerPeso, passa, pct, pontos, projetar, ERRO_NOTA, ERRO_PESO } from './domain'
+
+let n = 0
+const av = (peso: number, nota: number | null): Avaliacao => ({ id: `x${n++}`, nome: 'A', peso, nota })
+
+describe('fmt (RF-N7)', () => {
+  it('pt-BR com 2 casas e arredondamento', () => {
+    expect(fmt(5.65)).toBe('5,65')
+    expect(fmt(7 / 6)).toBe('1,17')
+    expect(fmt(6)).toBe('6,00')
+    expect(fmt(0)).toBe('0,00')
+    expect(fmtNum(30)).toBe('30')
+    expect(fmtNum(33.3)).toBe('33,3')
+    expect(fmtNum(0.1 + 0.2)).toBe('0,3')
+    expect(fmtEntrada(null)).toBe('')
+    expect(fmtEntrada(7.5)).toBe('7,5')
+  })
+})
+
+describe('calc — seed dos wireframes (aceitação 1)', () => {
+  const { notas } = criarEstadoInicial()
+  it('MFO', () => {
+    const r = calc(notas.MFO)
+    expect(fmt(r.g)).toBe('5,65')
+    expect(fmt(r.media!)).toBe('8,07')
+    expect([r.lw, r.tw, r.rw]).toEqual([70, 100, 30])
+    expect(r.msg).toBe('Precisa de média 1,17 no que falta (30% do peso)')
+    expect(r.tom).toBe('ok')
+  })
+  it('COM', () => {
+    const r = calc(notas.COM)
+    expect(fmt(r.g)).toBe('2,80')
+    expect(fmt(r.media!)).toBe('5,60')
+    expect(r.msg).toBe('Precisa de média 6,40 no que falta (50% do peso)')
+    expect(r.tom).toBe('warn')
+  })
+  it('EDA II', () => {
+    const r = calc(notas.EDA2)
+    expect(fmt(r.g)).toBe('5,05')
+    expect(r.msg).toBe('Precisa de média 3,17 no que falta (30% do peso)')
+    expect(r.tom).toBe('ok')
+  })
+})
+
+describe('calc — ramos de RF-N4 (aceitação 2)', () => {
+  it('sem peso restante: passou / abaixo de 6,0', () => {
+    expect(calc([av(50, 6), av(50, 7)])).toMatchObject({ msg: 'Média final 6,50, passou', tom: 'ok', need: null })
+    expect(calc([av(50, 5), av(50, 6)])).toMatchObject({ msg: 'Média final 5,50, abaixo de 6,0', tom: 'bad' })
+  })
+  it('sem avaliações: tudo zerado, média parcial nula', () => {
+    expect(calc([])).toMatchObject({ g: 0, tw: 0, rw: 0, media: null, msg: 'Média final 0,00, abaixo de 6,0', tom: 'bad' })
+  })
+  it('já garantiu (need ≤ 0), inclusive exatamente 6', () => {
+    expect(calc([av(80, 8), av(20, null)])).toMatchObject({ msg: 'Você já garantiu a média 6,0', tom: 'ok' })
+    expect(calc([av(60, 10), av(40, null)])).toMatchObject({ msg: 'Você já garantiu a média 6,0', tom: 'ok' })
+  })
+  it('precisa > 10: Em risco', () => {
+    expect(calc([av(70, 2), av(30, null)])).toMatchObject({ msg: 'Não dá para chegar a 6,0 só com o que falta', tom: 'bad' })
+  })
+  it('limites de tom: 6 Tranquilo, 8 Atenção, >8 e 10 Em risco', () => {
+    expect(calc([av(50, 6), av(50, null)])).toMatchObject({ need: 6, tom: 'ok' })
+    expect(calc([av(50, 4), av(50, null)])).toMatchObject({ need: 8, tom: 'warn' })
+    expect(calc([av(50, 3.9), av(50, null)])).toMatchObject({ tom: 'bad', msg: 'Precisa de média 8,10 no que falta (50% do peso)' })
+    expect(calc([av(50, 2), av(50, null)])).toMatchObject({ need: 10, tom: 'bad', msg: 'Precisa de média 10,00 no que falta (50% do peso)' })
+  })
+  it('ruído de ponto flutuante não reprova média 6,00', () => {
+    expect(calc([av(10, 9.6), av(90, 5.6)]).msg).toBe('Média final 6,00, passou')
+    expect(calc([av(8, 6), av(92, null)]).tom).toBe('ok') // need 5.999…/6.000…1 → 6
+  })
+  it('pesos ≠ 100 e peso 0 entram na soma normalmente', () => {
+    const r = calc([av(30, 7), av(0, null), av(40, null)])
+    expect(r.tw).toBe(70)
+    expect(r.rw).toBe(40)
+    expect(calc([av(50, 8), av(0, null)])).toMatchObject({ rw: 0, msg: 'Média final 4,00, abaixo de 6,0' })
+  })
+  it('peso decimal aparece com vírgula na mensagem', () => {
+    expect(calc([av(66.7, 9), av(33.3, null)]).msg).toBe('Você já garantiu a média 6,0')
+    expect(calc([av(66.7, 5), av(33.3, null)]).msg).toMatch(/\(33,3% do peso\)$/)
+  })
+})
+
+describe('pontos, projeção e barra', () => {
+  it('pontos na média = peso × nota / 100', () => {
+    expect(pontos(av(30, 7.5))).toBe(2.25)
+    expect(pontos(av(30, null))).toBeNull()
+  })
+  it('simulador (RF-N6): garantido + restante × h', () => {
+    const r = calc(criarEstadoInicial().notas.COM)
+    expect(fmt(projetar(r, 7))).toBe('6,30')
+    expect(passa(projetar(r, 7))).toBe(true)
+    expect(fmt(projetar(r, 6))).toBe('5,80')
+    expect(passa(projetar(r, 6))).toBe(false)
+    expect(passa(projetar(r, 6.4))).toBe(true) // exatamente a média necessária
+  })
+  it('barra limitada a 0–100%', () => {
+    expect(pct(5.65)).toBe('56.5%')
+    expect(pct(12)).toBe('100%')
+  })
+})
+
+describe('entrada (RF-N7, aceitação 6)', () => {
+  it('nota aceita vírgula e ponto; vazio = pendente', () => {
+    expect(lerNota('7,5')).toEqual({ ok: true, valor: 7.5 })
+    expect(lerNota(' 7.5 ')).toEqual({ ok: true, valor: 7.5 })
+    expect(lerNota('10')).toEqual({ ok: true, valor: 10 })
+    expect(lerNota('0')).toEqual({ ok: true, valor: 0 })
+    expect(lerNota(',5')).toEqual({ ok: true, valor: 0.5 })
+    expect(lerNota('7,')).toEqual({ ok: true, valor: 7 }) // digitação em andamento
+    expect(lerNota('')).toEqual({ ok: true, valor: null })
+  })
+  it('nota fora de 0–10 ou não numérica é rejeitada com mensagem', () => {
+    for (const t of ['10,5', '11', '-1', 'abc', '7,5,1', '1e1', '0x5', ','])
+      expect(lerNota(t), t).toEqual({ ok: false, erro: ERRO_NOTA })
+  })
+  it('peso 0–100; vazio = 0 como no wireframe', () => {
+    expect(lerPeso('30')).toEqual({ ok: true, valor: 30 })
+    expect(lerPeso('12,5')).toEqual({ ok: true, valor: 12.5 })
+    expect(lerPeso('')).toEqual({ ok: true, valor: 0 })
+    for (const t of ['101', '-5', 'x']) expect(lerPeso(t), t).toEqual({ ok: false, erro: ERRO_PESO })
+  })
+})
