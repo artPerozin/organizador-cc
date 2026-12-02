@@ -1,0 +1,107 @@
+/* Frente Semana — prefixo sem-. Só tokens de ui/tokens.css. */
+.sem{
+  --sem-h:46px; /* altura de 1 h na grade */
+  /* #D4D4D8 dos wireframes ainda não é token (pedido em docs/coordination/requests-semana.md) */
+  --sem-cinza:color-mix(in srgb,var(--border-strong) 25%,var(--border));
+}
+.sem-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Cabeçalho e navegação */
+.sem-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sem-nav{display:flex;align-items:center;gap:8px}
+.sem-nav-faixa{font-size:14px;font-weight:600;padding:0 8px;font-variant-numeric:tabular-nums}
+.sem-principal{flex:999 1 640px;min-width:0}
+.sem-lateral{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sem-coluna{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px}
+
+/* Grade (Semana·A) */
+.sem-grade-box{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+.sem-grade{display:grid;grid-template-columns:56px repeat(6,minmax(110px,1fr));grid-template-rows:minmax(64px,auto) calc(15 * var(--sem-h));min-width:760px}
+.sem-dia{padding:6px 8px;border-bottom:1px solid var(--sem-cinza)}
+.sem-dia--hoje{background:var(--today-bg)}
+.sem-dia-nome{font-size:13px;font-weight:600}
+.sem-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.sem-chip .pill{padding:2px 7px;font-size:11px}
+.sem-chip--atrasada .pill{box-shadow:0 0 0 2px var(--blocked-bd)}
+.sem-chip--entregue .pill{text-decoration:line-through}
+.sem-horas,.sem-col{background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--sem-h) - 1px),var(--border) calc(var(--sem-h) - 1px) var(--sem-h))}
+.sem-hora{height:var(--sem-h);font-size:11px;color:var(--muted);padding:2px 8px 0 0;text-align:right}
+.sem-col{position:relative}
+.sem-col-lista{list-style:none;margin:0;padding:0}
+.sem-bloco{position:absolute;left:4px;right:4px;top:calc(var(--ini) * var(--sem-h) / 60 + 2px);height:calc(var(--dur) * var(--sem-h) / 60 - 4px);border:1px solid;border-radius:var(--radius-sm);padding:8px 28px 8px 8px;font-size:12px;overflow:hidden}
+.sem-tom-0{background:var(--border);border-color:var(--avail-bd)}
+.sem-tom-1{background:var(--sem-cinza);border-color:var(--muted)}
+.sem-tom-2{background:var(--line);border-color:var(--border-strong)}
+.sem-bloco-sigla{font-weight:700;font-size:13px}
+.sem-bloco-nome{color:var(--text-2)}
+.sem-bloco-info{color:var(--muted);margin-top:4px}
+.sem-bloco-x{position:absolute;top:2px;right:2px;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:16px;line-height:1}
+.sem-bloco-x:hover{background:var(--card);color:var(--text)}
+.sem-agora{position:absolute;left:0;right:0;top:calc(var(--ini) * var(--sem-h) / 60);height:2px;background:var(--focus);z-index:1;pointer-events:none}
+.sem-agora::before{content:'';position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--focus)}
+
+/* Agenda (Semana·B) */
+.sem-ag-dia{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px}
+.sem-ag-dia--hoje{background:var(--today-bg);border-color:var(--today-bd)}
+.sem-ag-dia h2{margin:0 0 4px;font-size:14px;font-weight:700}
+.sem-ag-lista{list-style:none;margin:0;padding:0}
+.sem-ag-item{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}
+.sem-ag-hora{width:96px;flex:0 0 96px;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.sem-ag-item .pill{padding:2px 8px;font-size:11px}
+.sem-ag-titulo{flex:1;min-width:0;font-size:14px;font-weight:500}
+.sem-ag-aux{font-size:12px;color:var(--muted)}
+.sem-ag-aux--alerta{color:var(--blocked-bd);font-weight:600}
+.sem-vazio{margin:0;font-size:14px;color:var(--muted)}
+
+/* Mini calendário */
+.sem-mini{padding:16px}
+.sem-mini-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sem-mini-head strong{font-size:14px}
+.sem-mini-nav{width:40px;height:40px;border:1px solid var(--sem-cinza);border-radius:6px;background:var(--card)}
+.sem-mini-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-size:12px}
+.sem-mini-sem{color:var(--muted);font-weight:600;padding:4px 0}
+.sem-mini-dia{position:relative;padding:6px 0;border-radius:6px}
+.sem-mini-dia--fora{color:var(--border-strong)}
+.sem-mini-dia[aria-current=date]{background:var(--primary);color:var(--on-primary);font-weight:700}
+.sem-mini-ponto{position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--blocked-bd)}
+.sem-legenda{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}
+.sem-legenda::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--blocked-bd)}
+
+/* Matérias do semestre */
+.sem-materias{padding:16px}
+.sem-materias h2{margin:0 0 4px;font-size:14px}
+.sem-materias ul{list-style:none;margin:0;padding:0}
+.sem-materias li{padding:10px 0;border-top:1px solid var(--line)}
+.sem-mat-nome{font-size:14px;font-weight:600}
+.sem-mat-nome span{font-weight:400;color:var(--text-2)}
+.sem-mat-hora{margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+/* Formulário "Adicionar aula" + período */
+.sem-form,.sem-form form{display:flex;flex-direction:column;gap:14px}
+.sem-form-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sem-form h2{margin:0;font-size:17px}
+.sem-par{display:flex;gap:10px}
+.sem-par > *{flex:1;min-width:0}
+.sem-form .input[aria-invalid=true]{border-color:var(--blocked-bd);box-shadow:0 0 0 1px var(--blocked-bd)}
+.sem-erro{margin:0;font-size:12px;font-weight:500;color:var(--blocked-fg)}
+.sem-ok{margin:0;font-size:13px;color:var(--done-fg)}
+.sem-ok:empty{display:none}
+.sem-periodo{border-top:1px solid var(--border);padding-top:14px;font-size:13px;color:var(--text-2)}
+.sem-periodo-titulo{font-weight:600;margin-bottom:6px}
+
+/* Mês (ADR 0004) */
+.sem-mes-box{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+.sem-mes{width:100%;min-width:640px;border-collapse:collapse;table-layout:fixed}
+.sem-mes th{padding:6px;border-bottom:1px solid var(--sem-cinza);font-size:12px;font-weight:600;color:var(--muted);text-align:left}
+.sem-mes td{height:96px;padding:6px;border:1px solid var(--line);vertical-align:top}
+.sem-mes .sem-mes-fora{background:var(--subtle);color:var(--border-strong)}
+.sem-mes-num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:600}
+.sem-mes td[aria-current=date] .sem-mes-num{background:var(--primary);color:var(--on-primary)}
+.sem-mes-itens{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:11px}
+.sem-mes-aula{color:var(--text-2)}
+.sem-mes-itens .sem-chip .pill{display:block;padding:1px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media (max-width:480px){
+  .sem-ag-item{flex-wrap:wrap;gap:6px 14px}
+  .sem-ag-titulo{flex-basis:100%}
+}
