@@ -22,3 +22,11 @@ Dependências: contrato `notas` (somente append de Avaliacao). Não importa de `
 - Confirmações e avisos passam por `src/ui/feedback.ts` (SweetAlert2); sem `window.confirm`.
 - Shortcut: listas fixas (sem criar/renomear listas) e arrastar só com mouse; no toque/teclado usa-se "Mover para" no detalhe do cartão.
 - **Dados v2 (equipe de Arquitetura/Dados):** `Entrega.ordem` saiu; o quadro sempre ordena por data/hora (`porPrazo`, sem hora = fim do dia) e arrastar só troca a coluna (`mover(id, coluna)`). `alternarEntregue` saiu (código morto). Prova passada sem marcar fica em "aguardando nota", não em "Atrasadas". Tipo `Estudo` existe no modelo (nunca vale nota) mas ainda não está no formulário/filtros (`TIPOS`).
+
+## v2 (equipe de tela Semana + Entregas, 2026-12) — substitui as decisões acima onde conflitam
+- **Quadro sempre por prazo**; Entregue ao contrário (mais recentes primeiro) e limitado a 5 + "Ver todas (N)". Faixa "N atrasadas" no topo de A fazer. Cartão: ponto + sigla, tipo em Tag neutra, título, prazo **relativo** em destaque, data completa e peso secundários; nome acessível completo ("Lista 5 · EDA II, Lista, atrasada há 2 dias, Seg 30/11 · 23:59 · parte de Listas (20%)").
+- **Mover sem arrastar:** círculo "Concluir"/"Reabrir", botão "Mover … para Em andamento" (aparece no hover/foco; sempre visível no toque) e "Mover para" (Segmented, imediato) no diálogo.
+- **Prova passada** = "aguardando nota" (tom de atenção) + "Lançar nota" → `#/notas?m=<id>`.
+- **Diálogo único** (`DialogoEntrega`, exportado para Semana/Hoje): padrões Lista, hoje+7, 23:59, matéria do filtro ativo (ou a do dia clicado no calendário); "Nova avaliação…" pede nome **e peso**; Estudo esconde a nota. Validação no blur só de campo já mexido e no salvar (foco no 1º inválido). "Concluir" no diálogo salva as edições e conclui. Excluir com `confirmarExclusao` + toast Desfazer (`restaurar`).
+- **Calendário:** chips neutros com ponto da matéria; atrasada/aguardando com texto na 2ª linha (a sigla vai para o nome acessível); dia vazio cria entrega naquela data (atalho de mouse/toque; no teclado, "Nova entrega"). Painel: Atrasadas e "Próximos 7 dias" (hoje até hoje+6).
+- Filtros (tipo, incluindo Estudo, e matéria) ficam na página e valem nas duas visões; vazio por filtro oferece "Limpar filtros".
