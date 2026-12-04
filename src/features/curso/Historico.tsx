@@ -103,7 +103,7 @@ function Semestre({ sem, aprovados, cursados, onArquivar }: { sem: SemestreEncer
                       <Icon nome="seta-dir" tamanho={16} className="curso-abrir-seta" />
                       <span>
                         <strong>{materia(c.materiaId)?.sigla ?? c.materiaId}</strong> <span className="curso-nome">{nomeDaCursada(c)}</span>
-                        <span className="curso-cred-m"> · {creditosDe(c.materiaId)} créditos</span>
+                        <span className="curso-cred-m">{creditosDe(c.materiaId)} créditos</span>
                       </span>
                     </button>
                   </th>

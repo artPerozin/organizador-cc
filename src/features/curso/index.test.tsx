@@ -61,9 +61,9 @@ describe('Curso — Histórico', () => {
     const sem = screen.getByRole('region', { name: '2026/1 · 12 de 12 créditos aprovados' })
     const linhas = within(sem).getAllByRole('row').slice(1)
     expect(linhas.map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent?.trim()))).toEqual([
-      ['BAN I Banco de Dados I · 4 créditos', '4', '8,5', 'Aprovado'],
-      ['LFA Linguagens Formais e Autômatos · 4 créditos', '4', '7,8', 'Aprovado'],
-      ['SOP Sistemas Operacionais · 4 créditos', '4', '6,9', 'Aprovado'],
+      ['BAN I Banco de Dados I4 créditos', '4', '8,5', 'Aprovado'],
+      ['LFA Linguagens Formais e Autômatos4 créditos', '4', '7,8', 'Aprovado'],
+      ['SOP Sistemas Operacionais4 créditos', '4', '6,9', 'Aprovado'],
     ])
 
     const lfa = within(sem).getByRole('button', { name: /^LFA/ })

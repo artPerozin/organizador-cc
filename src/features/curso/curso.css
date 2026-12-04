@@ -18,13 +18,14 @@
 .curso-sem-tit { color: var(--brand-ink) }
 .curso-sem-cab .btn { margin-right: calc(-1 * var(--s-3)) }
 
-.curso-tab { width: 100%; border-collapse: collapse; font: var(--t-body) }
+.curso-tab { width: 100%; border-collapse: collapse; table-layout: fixed; font: var(--t-body) } /* colunas alinhadas entre semestres */
 .curso-tab th, .curso-tab td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle }
 .curso-tab thead th { padding-top: 0; font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3) }
 .curso-tab tbody th { padding-left: 0; font-weight: 400 }
 .curso-tab thead th:first-child { padding-left: 0 }
-.curso-tab .curso-col-num { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums }
-.curso-tab td:last-child { width: 1%; white-space: nowrap }
+.curso-tab .curso-col-num { width: 104px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums }
+.curso-tab thead th:last-child { width: 136px }
+.curso-tab td:last-child { white-space: nowrap }
 .curso-abrir {
   display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; padding: 0; border: 0; background: none;
   color: var(--ink); font: var(--t-body); text-align: left;
@@ -73,10 +74,12 @@
   .curso-numeros { gap: var(--s-4) var(--s-6) }
   /* créditos vão para baixo do nome; "Nota final" quebra em duas linhas: a tabela cabe em 375 px */
   .curso-col-cred { display: none }
-  .curso-cred-m { display: inline }
+  .curso-cred-m { display: block } /* créditos sob o nome: a coluna some no celular */
   .curso-nome { display: block; margin-top: 2px; font: var(--t-small) }
   .curso-abrir > span { display: block }
   .curso-tab thead th { white-space: normal }
+  .curso-tab { table-layout: auto } /* com a coluna de créditos escondida, o layout fixo esmagava o nome */
+  .curso-tab .curso-col-num, .curso-tab thead th:last-child { width: 1% }
   .curso-abrir { align-items: flex-start; padding: var(--s-2) 0 }
   .curso-abrir-seta { margin-top: 3px }
   .curso-sem-cab { flex-wrap: nowrap }
