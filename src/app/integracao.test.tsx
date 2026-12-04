@@ -12,14 +12,14 @@ describe('integração entre módulos', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { unmount } = render(<App initial={criarEstadoExemplo()} />)
     await u.click(screen.getByRole('link', { name: 'Notas' }))
-    expect(screen.queryByRole('tab', { name: 'TEG' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^TEG / })).toBeNull() // Notas v2: uma linha (link) por matéria
 
     await u.click(screen.getByRole('link', { name: 'Curso' }))
     // TEG vem selecionada por padrão
     await u.click(screen.getByRole('button', { name: 'Cursando' }))
 
     await u.click(screen.getByRole('link', { name: 'Notas' }))
-    expect(screen.getByRole('tab', { name: 'TEG' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^TEG / })).toBeInTheDocument()
 
     await u.click(screen.getByRole('link', { name: 'Entregas' }))
     expect(within(screen.getByRole('combobox', { name: 'Filtrar por matéria' })).getByRole('option', { name: /TEG/ })).toBeInTheDocument()
@@ -27,6 +27,6 @@ describe('integração entre módulos', () => {
     unmount() // recarregar: o estado vem do localStorage
     render(<App />)
     await u.click(screen.getByRole('link', { name: 'Notas' }))
-    expect(screen.getByRole('tab', { name: 'TEG' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^TEG / })).toBeInTheDocument()
   })
 })

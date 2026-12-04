@@ -16,3 +16,13 @@ Dependências: nenhuma. Entregas pode acrescentar avaliação com peso 0 → dev
 - **Simulador:** valor do slider por matéria é estado local (começa em 7, como no wireframe), não persistido. Cartão "Regra de aprovação" só na visão tabela (como nos wireframes).
 - **Cor #D4D4D8** (trilho da projeção, divisórias) não tem token → `var(--border-mid, var(--border-strong))`; pedido em `docs/coordination/requests-notas.md`.
 - **Risco conhecido:** remover uma avaliação deixa `Entrega.avaliacaoId` órfão (Notas não escreve `entregas`); `textoPeso` já devolve `''` nesse caso.
+
+## v2 (equipe Notas + Disciplinas) — substitui as decisões acima onde conflitam
+- **Duas visões por URL, sem abas nem `prefs.notas`:** `#/notas` = linhas por risco (Em risco → Atenção → Tranquilo; empate: quem precisa de mais); `#/notas?m=<id>` = matéria (resumo + simulador embutido + tabela). Simulador.tsx, Barra.tsx, Tabela.tsx e CampoNumero.tsx removidos.
+- **Número-chave:** "precisa de X" arredonda **para cima** a 1 casa (6,40 → 6,4; 1,17 → 1,2), nunca promete menos do que é preciso; a média final usa `fmt` (2 casas) para casar com `passa`. Pesos ≠ 100 → "os pesos somam X%", sem "Garantido" nem aprovado; sem pesos → estado neutro.
+- **Pílula "Aprovado"/"Abaixo de 6,0"** quando todas as avaliações têm nota (o tom "Tranquilo" perde sentido).
+- **Tabela que vira campo:** grava ao sair do campo/Enter (não a cada tecla: "11" gravaria "1" no caminho); Esc desfaz; inválido fica "Não salvo. …" na linha de erro ligada por `aria-describedby`.
+- **Data da avaliação** = a data mais recente entre as entregas ligadas (`avaliacaoId`); "até" quando há várias.
+- **Remover avaliação** desliga as entregas (`avaliacaoId: null`, `valeNota: false`) e o Desfazer religa as mesmas (resolve o risco de órfão acima). Confirmação só quando há nota ou entrega ligada.
+- **Ajustar pesos** abre um diálogo com todos os pesos e a soma ao vivo (editar um por um na tabela continua possível).
+- **Lançar nota** marca como feita a(s) entrega(s) do tipo Prova ligada(s) e ainda pendente(s); o Desfazer devolve a nota e o estado das provas.
