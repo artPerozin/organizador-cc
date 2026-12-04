@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { Entrega } from '@/domain/types'
+import { fmtNum } from '@/domain/notas'
 import { materiasCursando, nomeMateria, siglaMateria, textoPeso } from '@/domain/selectors'
 import { novoId } from '@/lib/id'
 import { useHoje } from '@/lib/useHoje'
@@ -151,7 +152,7 @@ export function DialogoEntrega({ id, inicial, onFechar }:
             {r.valeNota && (
               <Field rotulo="Avaliação em Notas">
                 <Select name="avaliacao" value={avaliacao} onChange={(e) => mudar('avaliacao', e.target.value)}>
-                  {avaliacoes.map((a) => <option key={a.id} value={a.id}>{a.nome} ({a.peso}%)</option>)}
+                  {avaliacoes.map((a) => <option key={a.id} value={a.id}>{a.nome} ({fmtNum(a.peso)}%)</option>)}
                   <option value={NOVA_AVALIACAO}>Nova avaliação…</option>
                 </Select>
               </Field>
