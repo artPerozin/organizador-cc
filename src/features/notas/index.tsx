@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore, materiasCursando } from '@/store/store'
+import { Page as Pagina, PageHeader } from '@/ui/Page'
 import { Segmented, type Opcao } from '@/ui/Segmented'
 import type { Preferencias } from '@/domain/types'
 import { mudarVisao } from './actions'
@@ -27,22 +28,18 @@ export default function Page() {
   const trocarVisao = (v: Preferencias['notas']) => { setFocarNovo(false); update(mudarVisao(v)) }
 
   return (
-    <main className="page">
-      <div className="page-head">
-        <h1>Notas</h1>
-        <div className="nt-acoes">
-          <Segmented rotulo="Visão" valor={visao} opcoes={VISOES} onChange={trocarVisao} />
-          {ids.length > 0 && (
-            <button ref={botao} type="button" className="btn btn--primary" aria-expanded={lancando}
-              onClick={() => { setAviso(''); setLancando(!lancando) }}>+ Lançar nota</button>
-          )}
-        </div>
-      </div>
+    <Pagina className="nt">
+      <PageHeader olho={`${state.semestre.rotulo} · ${visao === 'tabela' ? 'avaliações' : 'simulador'}`} titulo="Notas"
+        visoes={<Segmented rotulo="Visão" valor={visao} opcoes={VISOES} onChange={trocarVisao} />}
+        acao={ids.length > 0 && (
+          <button ref={botao} type="button" className="btn btn--primary" aria-expanded={lancando}
+            onClick={() => { setAviso(''); setLancando(!lancando) }}>+ Lançar nota</button>
+        )} />
       {lancando && (
         <LancarNota ids={ids} preferida={visao === 'tabela' ? atual : undefined} onFechar={fechar}
           onLancada={(id, texto) => { setTab(id); setAviso(texto); fechar() }} />
       )}
-      <p role="status" className="nt-sr">{aviso}</p>
+      <p role="status" className="sr-only">{aviso}</p>
       {ids.length === 0 ? (
         <p className="nt-vazio">Nenhuma matéria cursando. Marque matérias como “Cursando” no <Link to="/mapa">Mapa de matérias</Link>.</p>
       ) : visao === 'tabela' ? (
@@ -50,6 +47,6 @@ export default function Page() {
       ) : (
         <Simulador ids={ids} onEditar={(id) => { setTab(id); setFocarNovo(true); update(mudarVisao('tabela')) }} />
       )}
-    </main>
+    </Pagina>
   )
 }

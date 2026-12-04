@@ -12,7 +12,7 @@ export function Simulador({ ids, onEditar }: { ids: string[]; onEditar: (id: str
   const { state } = useStore()
   const [hs, setHs] = useState<Record<string, number>>({})
   return (
-    <div className="nt-cards">
+    <div className="nt-cards anim-lista">
       {ids.map((id) => {
         const m = materia(id)
         const avs = state.notas[id] ?? []
