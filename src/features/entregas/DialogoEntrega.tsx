@@ -102,7 +102,11 @@ export function DialogoEntrega({ id, inicial, onFechar }:
   return (
     <Dialog titulo={entrega ? 'Editar entrega' : 'Nova entrega'} onFechar={onFechar} className="ent-dlg"
       rodape={<>
-        {entrega && <Button variante="danger" icone="excluir" onClick={async () => { if (await excluir(entrega)) onFechar() }}>Excluir</Button>}
+        {entrega && (
+          <Button variante="danger" icone="excluir" title="Excluir" onClick={async () => { if (await excluir(entrega)) onFechar() }}>
+            <span className="ent-rot-largo">Excluir</span>
+          </Button>
+        )}
         <Button data-fechar>Cancelar</Button>
         <Button variante="primary" type="submit" form={formId}>Salvar entrega</Button>
       </>}>

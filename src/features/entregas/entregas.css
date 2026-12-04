@@ -163,3 +163,7 @@
   .ent-sit .seg { align-self: stretch }
   .ent-sit .seg button { flex: 1 }
 }
+/* rodapé do diálogo numa linha no celular: Excluir vira só o ícone (o texto segue no nome acessível; title dá a dica) */
+@media (max-width: 480px) {
+  .ent-rot-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+}
