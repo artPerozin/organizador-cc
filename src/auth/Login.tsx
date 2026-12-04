@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Icon } from '@/ui/Icon'
 import { useAuth } from './AuthProvider'
 
 /** Tela de entrada: Entrar / Criar conta. Validação ao sair do campo, rótulos visíveis, erro ligado ao campo. */
@@ -28,10 +29,20 @@ export function Login() {
 
   return (
     <main className="login">
-      <form className="card login-card" onSubmit={enviar} noValidate aria-labelledby="login-titulo">
-        <span className="nav-logo login-logo" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4 10-10" /></svg>
-        </span>
+      <div className="login-marca heroi">
+        <div className="login-marca-topo"><span className="logo" aria-hidden="true">cc</span>Organizador CC</div>
+        <div>
+          <p className="t-eyebrow login-olho">Semestre em ordem</p>
+          <p className="login-frase">Aulas, prazos e notas num lugar só.</p>
+        </div>
+        <ul>
+          <li><Icon nome="check" tamanho={18} />Grade da semana e entregas com prazo</li>
+          <li><Icon nome="check" tamanho={18} />Notas com simulação da média final</li>
+          <li><Icon nome="check" tamanho={18} />Mapa do curso com pré-requisitos</li>
+        </ul>
+      </div>
+      <div className="login-lado">
+      <form className="login-card" onSubmit={enviar} noValidate aria-labelledby="login-titulo">
         <h1 id="login-titulo">{modo === 'entrar' ? 'Entrar no Organizador CC' : 'Criar sua conta'}</h1>
         <p className="login-sub">Seus dados ficam salvos na sua conta e acompanham você em qualquer aparelho.</p>
         <div className="login-grupo">
@@ -59,6 +70,7 @@ export function Login() {
           {modo === 'entrar' ? 'Ainda não tenho conta' : 'Já tenho conta'}
         </button>
       </form>
+      </div>
     </main>
   )
 }

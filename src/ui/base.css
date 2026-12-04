@@ -319,7 +319,7 @@ textarea.input { min-height: 88px; resize: vertical }
 .login-marca-topo { display: flex; align-items: center; gap: var(--s-3); font: var(--t-h2); font-weight: 700 }
 .login-marca .logo { background: var(--on-brand); color: var(--brand) }
 .login-frase { max-width: 14ch; font: var(--t-display); font-size: 3rem; line-height: 1.05; letter-spacing: -.03em; color: var(--on-brand) }
-.login-olho { color: var(--on-brand); opacity: .85 }
+.login-olho { margin-bottom: var(--s-3); color: var(--on-brand) }
 .login-marca ul { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: 0; list-style: none; color: var(--on-brand) }
 .login-marca li { display: flex; align-items: center; gap: var(--s-2) }
 .login-lado { display: grid; place-items: center; padding: var(--s-7) var(--s-5) }
