@@ -3,6 +3,7 @@ import type { Materia, StatusMateria } from '@/domain/types'
 import { dadosDaMateria, estaCursando, materia, siglaMateria } from '@/domain/selectors'
 import { useStore } from '@/store/store'
 import { confirmar } from '@/ui/feedback'
+import { Page as Pagina, PageHeader } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { marcar, mudarVisao } from './actions'
 import { Creditos } from './Comuns'
@@ -29,17 +30,13 @@ export default function Page() {
     onSelect: setSelId, onMarcar,
   }
   return (
-    <main className="page mapa">
-      <header className="page-head">
-        <div className="mapa-titulo">
-          <h1>Mapa de matérias</h1>
-          <Segmented rotulo="Visão do mapa" valor={state.prefs.mapa === 'area' ? 'area' : 'fase'}
-            opcoes={[{ valor: 'fase', rotulo: 'Por fase' }, { valor: 'area', rotulo: 'Por área' }]}
-            onChange={(v) => update(mudarVisao(v))} />
-        </div>
-        <Creditos calc={calc} />
-      </header>
+    <Pagina className="mapa">
+      <PageHeader olho={`Curso · ${state.prefs.mapa === 'area' ? 'por área' : 'por fase'}`} titulo="Mapa de matérias"
+        visoes={<Segmented rotulo="Visão do mapa" valor={state.prefs.mapa === 'area' ? 'area' : 'fase'}
+          opcoes={[{ valor: 'fase', rotulo: 'Por fase' }, { valor: 'area', rotulo: 'Por área' }]}
+          onChange={(v) => update(mudarVisao(v))} />}
+        barra={<Creditos calc={calc} />} />
       {state.prefs.mapa === 'area' ? <VisaoArea {...props} /> : <VisaoFase {...props} />}
-    </main>
+    </Pagina>
   )
 }

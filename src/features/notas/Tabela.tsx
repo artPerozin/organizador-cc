@@ -3,6 +3,7 @@ import { confirmarExclusao } from '@/ui/feedback'
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useStore } from '@/store/store'
 import { materia } from '@/domain/selectors'
+import { Icon } from '@/ui/Icon'
 import { Pill } from '@/ui/Pill'
 import { adicionarAvaliacao, lancarNota, mudarPeso, removerAvaliacao } from './actions'
 import { calc, fmt, fmtNum, lerNota, lerPeso, pontos, ROTULO_TOM } from './domain'
@@ -46,7 +47,7 @@ export function Tabela({ ids, atual, onTab, focarNovo }:
               <table className="nt-tabela" aria-labelledby={h2}>
                 <thead><tr>
                   <th>Avaliação</th><th>Peso (%)</th><th>Nota (0–10)</th><th>Pontos na média</th><th>Situação</th>
-                  <th><span className="nt-sr">Remover</span></th>
+                  <th><span className="sr-only">Remover</span></th>
                 </tr></thead>
                 <tbody>
                   {avs.map((a) => {
@@ -66,7 +67,7 @@ export function Tabela({ ids, atual, onTab, focarNovo }:
                             if ((a.nota !== null || vinc > 0) && !(await confirmarExclusao(`Remover "${a.nome}"?`,
                               `${a.nota !== null ? 'A nota lançada será perdida. ' : ''}${vinc ? `${vinc} entrega(s) deixarão de valer nota.` : ''}`.trim()))) return
                             update(removerAvaliacao(atual, a.id))
-                          }}>×</button></td>
+                          }}><Icon nome="excluir" tamanho={18} /></button></td>
                       </tr>
                     )
                   })}

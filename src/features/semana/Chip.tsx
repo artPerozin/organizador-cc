@@ -9,7 +9,7 @@ export function ChipEntrega({ e, hoje }: { e: Entrega; hoje: string }) {
   const est = estadoEntrega(e, hoje)
   return (
     <span className={`sem-chip sem-chip--${est}`}>
-      <Pill tom={TOM[e.tipo]}>{rotuloEntrega(e)}{est !== 'pendente' && <span className="sem-sr"> ({est})</span>}</Pill>
+      <Pill tom={TOM[e.tipo]}>{rotuloEntrega(e)}{est !== 'pendente' && <span className="sr-only"> ({est})</span>}</Pill>
     </span>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useStore } from '@/store/store'
+import { Icon } from '@/ui/Icon'
+import { Page as Pagina, PageHeader } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { addDias, hoje, inicioSemana, nomeMes, toISO } from '@/lib/datas'
 import type { Preferencias } from '@/domain/types'
@@ -31,9 +33,9 @@ function NavPeriodo({ rotulo, ant, prox, onMover, onHoje }:
   { rotulo: string; ant: string; prox: string; onMover: (n: number) => void; onHoje: () => void }) {
   return (
     <div className="sem-nav">
-      <button type="button" className="btn btn--icon" aria-label={ant} onClick={() => onMover(-1)}>‹</button>
+      <button type="button" className="btn btn--icon" aria-label={ant} title={ant} onClick={() => onMover(-1)}><Icon nome="seta-esq" /></button>
       <span className="sem-nav-faixa" aria-live="polite">{rotulo}</span>
-      <button type="button" className="btn btn--icon" aria-label={prox} onClick={() => onMover(1)}>›</button>
+      <button type="button" className="btn btn--icon" aria-label={prox} title={prox} onClick={() => onMover(1)}><Icon nome="seta-dir" /></button>
       <button type="button" className="btn" onClick={onHoje}>Hoje</button>
     </div>
   )
@@ -76,25 +78,23 @@ export default function Page() {
     : visao === 'grade' ? <Grade semana={semana} agora={agora} /> : <Agenda semana={semana} agora={agora} />
 
   return (
-    <main className="page sem">
-      <div className="page-head">
-        <h1>Grade da semana</h1>
-        <div className="sem-acoes">
+    <Pagina className="sem">
+      <PageHeader olho={`${state.semestre.rotulo} · ${periodo === 'mes' ? 'mês' : 'semana'}`} titulo="Grade da semana"
+        visoes={<>
           <Segmented<Preferencias['semana']> rotulo="Formato" valor={visao} onChange={(v) => update(definirVisao(v))}
             opcoes={[{ valor: 'grade', rotulo: 'Grade' }, { valor: 'agenda', rotulo: 'Agenda' }]} />
           <Segmented<Periodo> rotulo="Visualização" valor={periodo} onChange={setPeriodo}
             opcoes={[{ valor: 'semana', rotulo: 'Semana' }, { valor: 'mes', rotulo: 'Mês' }]} />
-          <button ref={botaoAulaRef} type="button" className="btn btn--primary" onClick={novaAula}>+ Aula</button>
-          {visao === 'grade' && nav}
-        </div>
-      </div>
+        </>}
+        acao={<button ref={botaoAulaRef} type="button" className="btn btn--primary" onClick={novaAula}>+ Aula</button>}
+        barra={visao === 'grade' ? nav : undefined} />
       {visao === 'grade' ? (
-        <div className="row">
+        <div key="grade" className="row anim-visao">
           <div className="sem-principal">{principal}</div>
           <div className="sem-lateral"><FormAula focoRef={focoRef} /></div>
         </div>
       ) : (
-        <div className="row">
+        <div key="agenda" className="row anim-visao">
           <div className="sem-lateral">
             {formAberto && <FormAula focoRef={focoRef} onFechar={fecharForm} />}
             {periodo === 'semana' && (
@@ -105,6 +105,6 @@ export default function Page() {
           <div className="sem-coluna">{nav}{principal}</div>
         </div>
       )}
-    </main>
+    </Pagina>
   )
 }

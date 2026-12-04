@@ -1,5 +1,6 @@
 import type { Preferencias } from '@/domain/types'
 import { useStore } from '@/store/store'
+import { Page as Pagina } from '@/ui/Page'
 import { Segmented, type Opcao } from '@/ui/Segmented'
 import { definirVisao } from './actions'
 import { VisaoCalendario } from './Calendario'
@@ -13,5 +14,5 @@ export default function Page() {
   const { state, update } = useStore()
   const visao = state.prefs.entregas
   const seg = <Segmented rotulo="Visão" valor={visao} opcoes={VISOES} onChange={(v) => update(definirVisao(v))} />
-  return <main className="page ent">{visao === 'calendario' ? <VisaoCalendario seg={seg} /> : <VisaoQuadro seg={seg} />}</main>
+  return <Pagina className="ent">{visao === 'calendario' ? <VisaoCalendario seg={seg} /> : <VisaoQuadro seg={seg} />}</Pagina>
 }

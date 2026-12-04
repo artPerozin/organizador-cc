@@ -6,21 +6,29 @@ import { EstadoNuvem } from '@/auth/EstadoNuvem'
 import { Login } from '@/auth/Login'
 import { Shell } from './Shell'
 import { ErrorBoundary } from './ErrorBoundary'
+import Hoje from '@/features/hoje'
 import Mapa from '@/features/mapa'
 import Semana from '@/features/semana'
 import Entregas from '@/features/entregas'
 import Notas from '@/features/notas'
+import Disciplinas from '@/features/disciplinas'
+import Ajustes from '@/features/ajustes'
 
 function Rotas() {
   return (
     <HashRouter>
       <Shell>
         <Routes>
-          <Route path="/mapa" element={<Mapa />} />
+          <Route path="/hoje" element={<Hoje />} />
           <Route path="/semana" element={<Semana />} />
           <Route path="/entregas" element={<Entregas />} />
           <Route path="/notas" element={<Notas />} />
-          <Route path="*" element={<Navigate to="/mapa" replace />} />
+          <Route path="/disciplinas" element={<Disciplinas />} />
+          <Route path="/disciplinas/:id" element={<Disciplinas />} />
+          <Route path="/curso" element={<Mapa />} />
+          <Route path="/ajustes" element={<Ajustes />} />
+          <Route path="/mapa" element={<Navigate to="/curso" replace />} />
+          <Route path="*" element={<Navigate to="/hoje" replace />} />
         </Routes>
       </Shell>
     </HashRouter>

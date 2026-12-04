@@ -1,33 +1,66 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { criarEstadoExemplo } from '@/data/seed'
-import { CHAVE_PREFS, STORAGE_KEY } from '@/store/store'
 import App from './App'
 
-describe('App shell', () => {
-  it('navega entre os 4 módulos e alterna o menu', async () => {
-    render(<App initial={criarEstadoExemplo()} />)
+beforeEach(() => { window.location.hash = '' })
+
+describe('casca', () => {
+  it('abre em Hoje e navega pelos destinos, com document.title por rota', async () => {
+    render(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/hoje'))
+    expect(screen.getByRole('heading', { level: 1, name: 'Hoje' })).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Principal' })
-    for (const nome of ['Grade da semana', 'Entregas e provas', 'Notas', 'Mapa de matérias']) {
-      await userEvent.click(screen.getByRole('link', { name: nome }))
-      expect(screen.getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page')
+    for (const nome of ['Semana', 'Entregas', 'Notas', 'Disciplinas', 'Curso', 'Ajustes', 'Hoje']) {
+      await userEvent.click(within(nav).getByRole('link', { name: nome }))
+      expect(within(nav).getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page')
+      expect(document.title).toBe(`${nome} · Organizador CC`)
     }
-    expect(nav).toHaveTextContent('Mapa de matérias') // aberto por padrão
+  })
+
+  it('#/mapa redireciona para #/curso (Mapa)', async () => {
+    window.location.hash = '#/mapa'
+    render(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/curso'))
+    expect(screen.getByRole('heading', { level: 1, name: 'Mapa de matérias' })).toBeInTheDocument()
+  })
+
+  it('recolhe e expande a barra lateral, mantendo os nomes acessíveis', async () => {
+    render(<App />)
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
     await userEvent.click(screen.getByRole('button', { name: 'Recolher menu' }))
-    expect(nav).not.toHaveTextContent('Mapa de matérias')
+    expect(within(nav).getByRole('link', { name: 'Entregas' })).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('organizador-cc:prefs')!).navAberta).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }))
-    expect(nav).toHaveTextContent('Mapa de matérias')
+    expect(screen.getByRole('button', { name: 'Recolher menu' })).toBeInTheDocument()
+  })
+
+  it('folha "Mais" leva a Disciplinas, Curso e Ajustes', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Mais' }))
+    const folha = screen.getByRole('dialog', { name: 'Mais' })
+    expect(within(folha).getAllByRole('link').map((l) => l.textContent)).toEqual(['Disciplinas', 'Curso', 'Ajustes'])
+    await userEvent.click(within(folha).getByRole('link', { name: 'Curso' }))
+    expect(screen.queryByRole('dialog', { name: 'Mais' })).toBeNull()
+    expect(window.location.hash).toBe('#/curso')
+  })
+
+  it('link "Pular para o conteúdo" leva o foco ao conteúdo', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('link', { name: 'Pular para o conteúdo' }))
+    expect(document.getElementById('conteudo')).toHaveFocus()
   })
 })
 
 describe('tema', () => {
-  it('alterna claro/escuro, aplica no <html> e persiste só nas preferências do aparelho', async () => {
-    render(<App initial={criarEstadoExemplo()} />)
+  it('"Tema escuro" com aria-pressed: aplica no <html> e persiste', async () => {
+    render(<App />)
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    const botao = within(nav).getByRole('button', { name: 'Tema escuro' })
     expect(document.documentElement.dataset.theme).toBe('light')
-    await userEvent.click(screen.getByRole('button', { name: 'Ativar modo escuro' }))
+    expect(botao).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(botao)
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(JSON.parse(localStorage.getItem(CHAVE_PREFS)!).tema).toBe('escuro')
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull() // trocar tema não grava os dados
-    expect(screen.getByRole('button', { name: 'Ativar modo claro' })).toHaveAttribute('aria-pressed', 'true')
+    expect(botao).toHaveAttribute('aria-pressed', 'true')
+    expect(JSON.parse(localStorage.getItem('organizador-cc:prefs')!).tema).toBe('escuro')
   })
 })

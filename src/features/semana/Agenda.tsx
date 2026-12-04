@@ -63,7 +63,7 @@ export function MiniCalendario({ ano, mes0, hoje, onMover }: { ano: number; mes0
           return (
             <div key={c.data} className={cls} aria-current={c.data === hoje ? 'date' : undefined}>
               {Number(c.data.slice(8))}
-              {marcado && <><span className="sem-mini-ponto" aria-hidden="true" /><span className="sem-sr">, com entrega ou prova</span></>}
+              {marcado && <><span className="sem-mini-ponto" aria-hidden="true" /><span className="sr-only">, com entrega ou prova</span></>}
             </div>
           )
         })}

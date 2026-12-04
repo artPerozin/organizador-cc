@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Entrega } from '@/domain/types'
+import { Icon } from '@/ui/Icon'
 import { Modal } from '@/ui/Modal'
+import { PageHeader } from '@/ui/Page'
 import { entregasAtivas, entregasDoDia } from '@/domain/selectors'
 import { diaCurto, gradeDoMes, nomeMes, parseISO } from '@/lib/datas'
 import { useHoje } from '@/lib/useHoje'
@@ -30,25 +32,24 @@ export function VisaoCalendario({ seg }: { seg: ReactNode }) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Entregas e provas</h1>
-        <div className="ent-acoes">
-          <button type="button" className="btn btn--icon" aria-label="Mês anterior" onClick={() => setMes(new Date(ano, mes0 - 1, 1))}>‹</button>
-          <strong className="ent-mes" aria-live="polite">{nomeMes(ano, mes0)}</strong>
-          <button type="button" className="btn btn--icon" aria-label="Próximo mês" onClick={() => setMes(new Date(ano, mes0 + 1, 1))}>›</button>
-          <button ref={botaoNovo} type="button" className="btn btn--primary ent-novo" aria-expanded={formAberto}
-            onClick={() => setFormAberto((v) => !v)}>+ Nova entrega</button>
-          {seg}
-        </div>
-      </div>
-      <ul className="ent-legenda" aria-label="Legenda">
-        {(['Prova', 'Trabalho', 'Lista'] as const).map((t) => <li key={t}><span className={`pill pill--${tom(t)} ent-chip`}>{t}</span></li>)}
-        <li><span className="ent-amostra" aria-hidden="true" />atrasada</li>
-      </ul>
-      <div className="ent-corpo">
+      <PageHeader olho={`${state.semestre.rotulo} · calendário`} titulo="Entregas e provas" visoes={seg}
+        acao={<button ref={botaoNovo} type="button" className="btn btn--primary ent-novo" aria-expanded={formAberto}
+          onClick={() => setFormAberto((v) => !v)}>+ Nova entrega</button>}
+        barra={<>
+          <div className="ent-acoes">
+            <button type="button" className="btn btn--icon" aria-label="Mês anterior" title="Mês anterior" onClick={() => setMes(new Date(ano, mes0 - 1, 1))}><Icon nome="seta-esq" /></button>
+            <strong className="ent-mes" aria-live="polite">{nomeMes(ano, mes0)}</strong>
+            <button type="button" className="btn btn--icon" aria-label="Próximo mês" title="Próximo mês" onClick={() => setMes(new Date(ano, mes0 + 1, 1))}><Icon nome="seta-dir" /></button>
+          </div>
+          <ul className="ent-legenda" aria-label="Legenda">
+            {(['Prova', 'Trabalho', 'Lista'] as const).map((t) => <li key={t}><span className={`pill pill--${tom(t)} ent-chip`}>{t}</span></li>)}
+            <li><span className="ent-amostra" aria-hidden="true" />atrasada</li>
+          </ul>
+        </>} />
+      <div className="ent-corpo anim-visao">
         <section className="ent-cal" aria-label="Calendário do mês">
           <table>
-            <caption className="ent-sr">{nomeMes(ano, mes0)}</caption>
+            <caption className="sr-only">{nomeMes(ano, mes0)}</caption>
             <thead><tr>{DIAS.map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
             <tbody>
               {semanas.map((sem) => (
@@ -68,9 +69,9 @@ export function VisaoCalendario({ seg }: { seg: ReactNode }) {
                               return (
                                 <li key={e.id} title={rotulo(e)} className={`pill pill--${tom(e.tipo)} ent-chip${atrasada ? ' ent-chip--atrasada' : ''}${e.entregue ? ' ent-chip--feita' : ''}`}>
                                   <button type="button" className="ent-chip-btn" onClick={() => setEditando(e)} aria-label={`Editar ${rotulo(e)}`}>
-                                    <span className="ent-sr">{e.tipo}: </span>{rotuloCurto(e)}
-                                    {atrasada && <span className="ent-sr"> (atrasada)</span>}
-                                    {e.entregue && <span className="ent-sr"> (entregue)</span>}
+                                    <span className="sr-only">{e.tipo}: </span>{rotuloCurto(e)}
+                                    {atrasada && <span className="sr-only"> (atrasada)</span>}
+                                    {e.entregue && <span className="sr-only"> (entregue)</span>}
                                   </button>
                                 </li>
                               )

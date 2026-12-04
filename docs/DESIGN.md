@@ -22,7 +22,7 @@ Três regras que valem mais que qualquer token:
 | `--surface-2` | `#ECEEF9` | colunas do quadro, cabeçalhos de grade, hover |
 | `--ink` | `#0F1535` | texto principal, barra lateral |
 | `--ink-2` | `#434A72` | texto secundário (≥ 7:1 no papel) |
-| `--ink-3` | `#646B94` | metadados (≥ 4,5:1 no papel) |
+| `--ink-3` | `#636992` | metadados (≥ 4,5:1 no papel e em `--surface-2`; era `#646B94`, 4,46:1 em `--surface-2`) |
 | `--line` | `#DFE2F2` | divisores |
 | `--line-strong` | `#7C84AE` | borda de input (≥ 3:1) |
 | `--brand` | `#3A36DB` | botão primário, seleção, foco |
@@ -36,12 +36,12 @@ Três regras que valem mais que qualquer token:
 | `--warn-*` | bg `#FFF3D1` · bd `#B7791F` · fg `#6B4500` | atenção, cursando, aguardando nota |
 | `--danger-*` | bg `#FDE7E7` · bd `#C62828` · fg `#8E1B1B` | atrasada, em risco, excluir |
 | `--neutral-*` | bg `#ECEEF9` · bd `#646B94` · fg `#262C55` | pode cursar, pendente |
-| `--mat-1…8` | `#3A36DB #0E9DB3 #D9408F #E8762B #1E9E6A #8A4BD6 #B88A00 #5B6B8C` | identidade por matéria (ponto 8 px ou filete 3 px) |
+| `--mat-1…8` | `#3A36DB #0E9DB3 #D9408F #E5742A #1E9E6A #8A4BD6 #B88A00 #5B6B8C` | identidade por matéria (ponto 8 px ou filete 3 px); `--mat-4` era `#E8762B` (2,98:1 em `--surface`) |
 
 ### Cor — escuro (`:root[data-theme=dark]`)
-`--paper #0A0D22` · `--surface #141836` · `--surface-2 #1C2148` · `--ink #ECEEFF` · `--ink-2 #B6BBE4` · `--ink-3 #8D93C2` · `--line #2A2F5E` · `--line-strong #6A71B0` · `--brand #6C68FF` (fundo de botão, com `--on-brand #FFFFFF` ≥ 4,5:1) · `--brand-ink #AFADFF` (marca como texto) · `--brand-wash #23265C` · `--nav #070919`.
+`--paper #0A0D22` · `--surface #141836` · `--surface-2 #1C2148` · `--ink #ECEEFF` · `--ink-2 #B6BBE4` · `--ink-3 #8D93C2` · `--line #2A2F5E` · `--line-strong #6A71B0` · `--brand #6662F1` (fundo de botão, com `--on-brand #FFFFFF` ≥ 4,5:1; era `#6C68FF`, 4,15:1) · `--brand-ink #AFADFF` (marca como texto; também anel de foco no escuro) · `--brand-wash #23265C` · `--nav #070919`.
 Status no escuro: **fundo tingido escuro + texto claro, nunca branco sobre pastel** — ok `#0F3328/#3DD9A0/#A6F0D2`, warn `#3A2C0C/#F2B84B/#FCE2A6`, danger `#3D1518/#FF7B7B/#FFC9C9`, neutral `#1C2148/#8D93C2/#D9DCF7`. `--mat-*` 15% mais claros.
-Toda combinação texto/fundo usada precisa de ≥ 4,5:1 (texto) e ≥ 3:1 (bordas de controle, foco). A equipe mede e ajusta o valor se não passar; não ajusta o requisito.
+Toda combinação texto/fundo usada precisa de ≥ 4,5:1 (texto) e ≥ 3:1 (bordas de controle, foco). A equipe mede e ajusta o valor se não passar; não ajusta o requisito. Garantido por `src/ui/contraste.test.ts` (lê `tokens.css`, compõe alfa e checa cada par nos dois temas).
 
 ### Tipografia
 - `--font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif` — títulos e números-chave.

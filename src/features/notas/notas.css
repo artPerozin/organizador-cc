@@ -1,93 +1,119 @@
-/* Frente Notas — prefixo nt-. Só tokens. */
-.nt-acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.nt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.nt-vazio{margin:0;font-size:14px;color:var(--muted)}
-.nt-erro{display:block;max-width:200px;margin-top:4px;font-size:12px;font-weight:500;color:var(--blocked-fg)}
-.nt-erro--linha{flex-basis:100%;max-width:none;margin:0}
-.nt-tabela .input[aria-invalid=true],.nt-lancar .input[aria-invalid=true]{border-color:var(--blocked-bd)}
+/* Notas — prefixo nt-, só tokens. Tabela (A), simulador (B) e "+ Lançar nota". */
+.nt-vazio { color: var(--ink-2) }
+.nt-erro { display: block; max-width: 200px; margin-top: var(--s-1); font: var(--t-small); font-weight: 500; color: var(--danger-fg) }
+.nt-erro--linha { flex-basis: 100%; max-width: none; margin: 0 }
 
-/* Abas (A) */
-.nt-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border-mid,var(--border-strong));overflow-x:auto}
-.nt-tab{min-height:44px;padding:10px 18px;font-size:14px;font-weight:600;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted)}
-.nt-tab[aria-selected=true]{border-bottom-color:var(--text);color:var(--text)}
+/* Abas por matéria (A) */
+.nt-tabs { display: flex; gap: var(--s-1); border-bottom: 1px solid var(--line); overflow-x: auto }
+.nt-tab {
+  min-height: 44px; margin-bottom: -1px; padding: 0 var(--s-4); border: 0; border-bottom: 3px solid transparent; background: transparent;
+  color: var(--ink-2); font: var(--t-body); font-weight: 600; white-space: nowrap; transition: color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
+}
+.nt-tab:hover { color: var(--ink) }
+.nt-tab[aria-selected=true] { border-bottom-color: var(--brand); color: var(--ink) }
 
 /* Tabela de avaliações (A) */
-.nt-avals{flex:999 1 600px;min-width:0;padding:18px 18px 20px}
-.nt-avals h2{margin:0 0 12px;font-size:18px}
-.nt-rolagem{overflow-x:auto}
-.nt-tabela{width:100%;border-collapse:collapse;min-width:560px}
-.nt-tabela th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border)}
-.nt-tabela th:nth-child(2),.nt-tabela th:nth-child(4){width:110px}
-.nt-tabela th:nth-child(3){width:120px}
-.nt-tabela th:nth-child(5){width:90px}
-.nt-tabela th:nth-child(6){width:44px}
-.nt-tabela td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
-.nt-tabela td.nt-nome{font-weight:600}
-.nt-num{font-variant-numeric:tabular-nums}
-.nt-tabela .input{padding:8px 10px}
-.nt-in-peso{width:80px}
-.nt-in-nota{width:90px}
-.nt-st{font-size:12px;color:var(--muted)}
-.nt-tabela td.nt-st{font-size:12px}
-.nt-st--ok{color:var(--done-fg)}
-.nt-remover{width:40px;height:40px;border:1px solid var(--border-mid,var(--border-strong));border-radius:6px;background:var(--card);color:var(--muted);font-size:16px}
+.nt-avals { flex: 999 1 600px; min-width: 0 }
+.nt-avals h2 { margin-bottom: var(--s-3); font: var(--t-h2) }
+.nt-rolagem { position: relative; overflow-x: auto }
+.nt-tabela { width: 100%; min-width: 560px; border-collapse: collapse }
+.nt-tabela th {
+  padding: var(--s-3); border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap;
+  font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3);
+}
+.nt-tabela th:nth-child(2), .nt-tabela th:nth-child(4) { width: 110px }
+.nt-tabela th:nth-child(3) { width: 120px }
+.nt-tabela th:nth-child(5) { width: 96px }
+.nt-tabela th:nth-child(6) { width: 52px }
+.nt-tabela td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line) }
+.nt-tabela tr:last-child td { border-bottom: 0 }
+.nt-tabela td.nt-nome { font-weight: 600 }
+.nt-num { font-variant-numeric: tabular-nums }
+.nt-tabela .input { min-height: 40px; padding: 0 var(--s-3); font-variant-numeric: tabular-nums }
+.nt-in-peso { width: 80px }
+.nt-in-nota { width: 90px }
+.nt-st { font: var(--t-small); color: var(--ink-3) }
+.nt-st--ok { color: var(--ok-fg); font-weight: 600 }
+.nt-remover {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-2); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+}
+.nt-remover:hover { background: var(--danger-bg); color: var(--danger-fg) }
 
 /* Nova avaliação (A) */
-.nt-novo{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:16px;padding-top:16px;border-top:1px dashed var(--border-mid,var(--border-strong))}
-.nt-novo-nome{flex:1 1 200px}
-.nt-novo-peso{width:110px}
-.nt-aviso{margin:12px 0 0;font-size:13px;color:var(--blocked-fg)}
+.nt-novo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px dashed var(--line-strong) }
+.nt-novo-nome { flex: 1 1 200px }
+.nt-novo-peso { width: 110px }
+.nt-aviso { margin-top: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--warn-bd); border-radius: var(--r-md); background: var(--warn-bg); color: var(--warn-fg); font: var(--t-small); font-weight: 500 }
 
 /* Resumo (A) e métricas (A/B) */
-.nt-lado{flex:1 1 280px;display:flex;flex-direction:column;gap:16px}
-.nt-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.nt-topo h2{margin:0;font-size:14px;color:var(--text-2)}
-.nt-metricas{display:flex;gap:24px;margin-top:14px}
-.nt-rot{font-size:12px;color:var(--muted)}
-.nt-valor{font-size:32px;font-weight:700;letter-spacing:-.02em}
-.nt-msg{margin:14px 0 0;font-size:14px;font-weight:600}
-.nt-regra{padding:16px 20px;font-size:13px;color:var(--text-2)}
-.nt-regra h2{margin:0 0 6px;font-size:14px;color:var(--text)}
-.nt-regra p{margin:0}
+.nt-lado { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-4) }
+.nt-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) }
+.nt-topo h2 { font: var(--t-h2) }
+.nt-metricas { display: flex; flex-wrap: wrap; gap: var(--s-5); margin-top: var(--s-4) }
+.nt-rot { font: var(--t-small); color: var(--ink-2) }
+.nt-valor { font: var(--t-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.nt-msg { margin-top: var(--s-3); font-weight: 600 }
+.nt-regra { background: var(--surface-2); border-color: transparent; color: var(--ink-2) }
+.nt-regra h2 { margin-bottom: var(--s-1); font: var(--t-body); font-weight: 700; color: var(--ink) }
 
-/* Barra 0–10 com marca em 6,0 */
-.nt-barra{margin-top:16px}
-.nt-trilho{position:relative;height:10px;background:var(--border);border-radius:5px}
-.nt-g,.nt-proj{position:absolute;left:0;top:0;height:100%;border-radius:inherit}
-.nt-g{background:var(--text-2)}
-.nt-proj{background:var(--border-mid,var(--border-strong))}
-.nt-meta{position:absolute;left:60%;top:-4px;width:2px;height:calc(100% + 8px);background:var(--blocked-bd)}
-.nt-escala{position:relative;height:14px;margin-top:6px;font-size:11px;color:var(--muted)}
-.nt-escala span{position:absolute;top:0}
-.nt-escala span:nth-child(1){left:0}
-.nt-escala span:nth-child(2){left:60%;transform:translateX(-50%)}
-.nt-escala span:nth-child(3){right:0}
-.nt-barra--sim{margin-top:0}
-.nt-barra--sim .nt-trilho{height:12px;border-radius:6px}
+/* Barra 0–10 com marca em 6,0: o garantido cresce ao aparecer */
+.nt-barra { margin-top: var(--s-4) }
+.nt-trilho { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--line) }
+.nt-g, .nt-proj { position: absolute; left: 0; top: 0; height: 100%; border-radius: inherit; transform-origin: left; animation: cresce var(--d-3) var(--ease) backwards }
+.nt-g { background: var(--brand) }
+.nt-proj { background: color-mix(in srgb, var(--brand) 32%, var(--line)); animation-delay: 60ms }
+.nt-meta { position: absolute; left: 60%; top: -4px; width: 2px; height: calc(100% + 8px); margin-left: -1px; border-radius: 1px; background: var(--ink) }
+.nt-escala { position: relative; height: 18px; margin-top: 6px; font: var(--t-small); color: var(--ink-3); font-variant-numeric: tabular-nums }
+.nt-escala span { position: absolute; top: 0 }
+.nt-escala span:nth-child(1) { left: 0 }
+.nt-escala span:nth-child(2) { left: 60%; transform: translateX(-50%); color: var(--ink-2) }
+.nt-escala span:nth-child(3) { right: 0 }
+.nt-barra--sim { margin-top: 0 }
+.nt-barra--sim .nt-trilho { height: 12px }
 
 /* Cartões + simulador (B) */
-.nt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px;align-items:start}
-.nt-card{display:flex;flex-direction:column;gap:14px}
-.nt-card .nt-topo{align-items:flex-start}
-.nt-card .nt-topo h2{font-size:18px;color:var(--text)}
-.nt-sub{font-size:13px;color:var(--muted)}
-.nt-card .nt-metricas{margin-top:0}
-.nt-card .nt-valor{font-size:30px}
-.nt-valor--parcial{color:var(--muted)}
-.nt-card .nt-msg{margin:0}
-.nt-card .btn{align-self:flex-start}
-.nt-sim{background:var(--subtle);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
-.nt-sim .field{gap:8px}
-.nt-sim input[type=range]{width:100%;min-height:24px;margin:0}
-.nt-proj-linha{display:block;margin-top:6px;font-size:13px}
-.nt-ok{color:var(--done-fg)}
-.nt-bad{color:var(--blocked-fg)}
-.nt-itens{list-style:none;margin:0;padding:0}
-.nt-itens li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
-.nt-pend{color:var(--muted)}
-.nt-lanc{color:var(--text);font-weight:600}
+.nt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s-5); align-items: start }
+.nt-card { display: flex; flex-direction: column; gap: var(--s-4) }
+.nt-card .nt-topo { align-items: flex-start }
+.nt-card .nt-topo h2 { font: var(--t-h1) }
+.nt-sub { font: var(--t-small); color: var(--ink-2) }
+.nt-card .nt-metricas { margin-top: 0 }
+.nt-valor--parcial { color: var(--ink-2) }
+.nt-card .nt-msg { margin: 0 }
+.nt-card .btn { align-self: flex-start }
+.nt-sim { padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2) }
+.nt-sim .field { gap: var(--s-2); color: var(--ink) }
+.nt-sim input[type=range] { width: 100%; min-height: 24px; margin: 0; accent-color: var(--brand) }
+.nt-proj-linha { display: block; margin-top: var(--s-2); font: var(--t-small) }
+.nt-ok { color: var(--ok-fg) }
+.nt-bad { color: var(--danger-fg) }
+.nt-itens { margin: 0; padding: 0; list-style: none }
+.nt-itens li { display: flex; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--line); font: var(--t-small) }
+.nt-pend { color: var(--ink-3) }
+.nt-lanc { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
 
 /* "+ Lançar nota" */
-.nt-lancar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-.nt-lancar-aval{flex:1 1 240px}
-.nt-lancar-nota{width:140px}
+.nt-lancar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); animation: entra-rota var(--d-2) var(--ease) backwards }
+.nt-lancar-aval { flex: 1 1 240px }
+.nt-lancar-nota { width: 140px }
+
+/* Celular: cada avaliação vira um bloco (nome + remover; peso e nota; pontos e situação), sem rolagem lateral */
+@media (max-width: 599px) {
+  .nt-avals { padding: var(--s-4) }
+  .nt-tabela { min-width: 0 }
+  .nt-tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .nt-tabela tbody tr { display: grid; grid-template-columns: 1fr 1fr 40px; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line) }
+  .nt-tabela tbody tr:last-child { border-bottom: 0 }
+  .nt-tabela td { display: block; padding: 0; border: 0 }
+  .nt-tabela td:nth-child(1) { grid-column: 1 / 3 }
+  .nt-tabela td:nth-child(6) { grid-column: 3; grid-row: 1 }
+  .nt-tabela td:nth-child(2), .nt-tabela td:nth-child(3) { grid-row: 2 }
+  .nt-tabela td:nth-child(2)::before, .nt-tabela td:nth-child(3)::before { display: block; margin-bottom: 4px; font: var(--t-small); font-weight: 500; color: var(--ink-2) }
+  .nt-tabela td:nth-child(2)::before { content: 'Peso (%)' / '' }
+  .nt-tabela td:nth-child(3)::before { content: 'Nota (0–10)' / '' }
+  .nt-tabela td:nth-child(4), .nt-tabela td:nth-child(5) { grid-row: 3; font: var(--t-small) }
+  .nt-tabela td:nth-child(4)::before { content: 'Pontos: ' / ''; color: var(--ink-2) }
+  .nt-tabela .nt-in-peso, .nt-tabela .nt-in-nota { width: 100% }
+  .nt-novo-peso { width: auto; flex: 1 1 100px }
+}

@@ -64,9 +64,10 @@ describe('conta na nuvem', () => {
     expect(document.documentElement.dataset.theme).toBe('dark') // veio da conta
     expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
 
-    await u.click(screen.getByRole('button', { name: 'Ativar modo claro' }))
+    await u.click(screen.getByRole('button', { name: 'Tema escuro' }))
     await new Promise((r) => setTimeout(r, 900))
     expect(h.state.upserts).toHaveLength(0) // montagem e tema não gravam na nuvem
+    await u.click(screen.getByRole('link', { name: 'Curso' })) // o app abre em Hoje; o Mapa fica em Curso
     await u.click(screen.getByRole('button', { name: 'Cursando' })) // TEG
     await waitFor(() => expect(h.state.upserts.length).toBeGreaterThan(0), { timeout: 3000 })
     const row = h.state.upserts.at(-1) as { user_id: string; estado: { v: number; prefs?: unknown; status: Record<string, string>; semestre: { id: string; rotulo: string } } }

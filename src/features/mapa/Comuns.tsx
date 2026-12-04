@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import type { AppState, Materia, StatusMateria } from '@/domain/types'
 import { materia } from '@/domain/selectors'
 import { Pill } from '@/ui/Pill'
+import { Progress } from '@/ui/Progress'
 import { Segmented, type Opcao } from '@/ui/Segmented'
 import { dependentes, ESTADOS, LOOK, type Calculo } from './domain'
 
@@ -18,7 +19,7 @@ export function Creditos({ calc }: { calc: Calculo }) {
   return (
     <div className="mapa-cred">
       <div className="mapa-cred-txt"><span>Créditos cursados</span><strong>{calc.creditos} de {calc.total}</strong></div>
-      <div className="mapa-barra" aria-hidden="true"><div style={{ width: `${Math.round((calc.creditos / calc.total) * 100)}%` }} /></div>
+      <Progress valor={calc.creditos} max={calc.total} className="mapa-barra" />
     </div>
   )
 }

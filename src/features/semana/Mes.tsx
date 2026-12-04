@@ -15,7 +15,7 @@ export function Mes({ ano, mes0, agora }: { ano: number; mes0: number; agora: Da
   return (
     <section aria-label="Grade do mês" className="sem-mes-box">
       <table className="sem-mes">
-        <caption className="sem-sr">{nomeMes(ano, mes0)}</caption>
+        <caption className="sr-only">{nomeMes(ano, mes0)}</caption>
         <thead><tr>{DIAS.map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
         <tbody>
           {semanas.map((sem) => (

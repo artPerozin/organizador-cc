@@ -122,7 +122,7 @@ export function NovaEntrega({ entrega, onSalvo, onCancelar }: { entrega?: Entreg
           {onCancelar && <button type="button" className="btn" onClick={onCancelar}>Cancelar</button>}
         </div>
         {/* live region sempre montada (sem display:none) para o leitor de tela anunciar */}
-        <p role="status" className={aviso ? 'ent-aviso' : 'ent-sr'}>{aviso}</p>
+        <p role="status" className={aviso ? 'ent-aviso' : 'sr-only'}>{aviso}</p>
       </form>
     </aside>
   )

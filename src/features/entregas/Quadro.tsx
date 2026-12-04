@@ -6,7 +6,10 @@ import { useHoje } from '@/lib/useHoje'
 import { novoId } from '@/lib/id'
 import { useStore } from '@/store/store'
 import { confirmarExclusao, sucesso } from '@/ui/feedback'
+import { Icon } from '@/ui/Icon'
+import { corDaMateria, MateriaDot } from '@/ui/MateriaDot'
 import { Modal } from '@/ui/Modal'
+import { PageHeader } from '@/ui/Page'
 import { adicionar, mover, remover } from './actions'
 import {
   COLUNAS, colunaDe, estaAtrasada, filtrar, pendentes, porColuna, RASCUNHO_VAZIO, sigla, textoPendentes, textoRelativo, TIPOS, tom, validar,
@@ -60,7 +63,7 @@ function NovoCartao({ coluna, materiaPadrao, onFechar }: { coluna: Coluna; mater
       {erro && <p className="ent-erro" role="alert">{erro}</p>}
       <div className="ent-novo-botoes">
         <button type="submit" className="btn btn--primary">Adicionar cartão</button>
-        <button type="button" className="btn btn--ghost btn--icon" aria-label="Cancelar" onClick={onFechar}>✕</button>
+        <button type="button" className="btn btn--ghost btn--icon" aria-label="Cancelar" title="Cancelar" onClick={onFechar}><Icon nome="fechar" /></button>
       </div>
     </form>
   )
@@ -103,29 +106,27 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Entregas e provas <span className="ent-h1-sub">{textoPendentes(pendentes(ativas))}</span></h1>
-        <div className="ent-acoes">
-          <button type="button" className="btn btn--primary" onClick={() => setAberto('novo')}>+ Nova entrega</button>
-          {seg}
-        </div>
-      </div>
-      <div className="ent-filtros">
-        <div role="group" aria-label="Filtrar por tipo" className="ent-chips">
-          {FILTROS.map((t) => (
-            <button key={t} type="button" className="ent-filtro" aria-pressed={t === tipo} onClick={() => setTipo(t)}>
-              {t === 'Todos' ? t : `${t}s`}
-            </button>
-          ))}
-        </div>
-        <label className="ent-materia">Matéria
-          <select aria-label="Filtrar por matéria" value={materiaId} onChange={(e) => setMateriaId(e.target.value)}>
-            <option value="">Todas</option>
-            {materiasCursando(state).map((m) => <option key={m} value={m}>{sigla(m)}</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="ent-quadro">
+      <PageHeader olho={`${state.semestre.rotulo} · quadro`}
+        titulo={<>Entregas e provas <span className="ent-h1-sub">{textoPendentes(pendentes(ativas))}</span></>}
+        visoes={seg} acao={<button type="button" className="btn btn--primary" onClick={() => setAberto('novo')}>+ Nova entrega</button>}
+        barra={
+          <div className="ent-filtros">
+            <div role="group" aria-label="Filtrar por tipo" className="ent-chips">
+              {FILTROS.map((t) => (
+                <button key={t} type="button" className="ent-filtro" aria-pressed={t === tipo} onClick={() => setTipo(t)}>
+                  {t === 'Todos' ? t : `${t}s`}
+                </button>
+              ))}
+            </div>
+            <label className="ent-materia">Matéria
+              <select className="input" aria-label="Filtrar por matéria" value={materiaId} onChange={(e) => setMateriaId(e.target.value)}>
+                <option value="">Todas</option>
+                {materiasCursando(state).map((m) => <option key={m} value={m}>{sigla(m)}</option>)}
+              </select>
+            </label>
+          </div>
+        } />
+      <div className="ent-quadro anim-visao">
         {colunas.map((c) => {
           const ehAlvo = arrastando !== null && alvo === c.id
           return (
@@ -134,25 +135,26 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
               onDragLeave={(ev) => { if (!(ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget))) setAlvo(null) }}
               onDrop={(ev) => soltar(ev, c.id)}>
               <h2>{c.rotulo} <span>{c.itens.length}</span></h2>
-              <ul className="ent-cards">
+              <ul className="ent-cards anim-lista">
                 {c.itens.map((e) => {
                   const atrasada = estaAtrasada(e, ref)
                   const feito = e.entregue
                   return (
-                    <li key={e.id} className={`ent-card${arrastando === e.id ? ' ent-card--arrastando' : ''}`}
+                    <li key={e.id} className={`ent-card elevavel${arrastando === e.id ? ' ent-card--arrastando' : ''}`}
                       draggable onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; setArrastando(e.id) }}
                       onDragEnd={() => { setArrastando(null); setAlvo(null) }}>
                       <button type="button" className="ent-card-corpo" aria-label={`Editar ${e.titulo}`} onClick={() => setAberto(e.id)}>
-                        <span className={`ent-etiqueta ent-etiqueta--${tom(e.tipo)}`} title={e.tipo}><span className="ent-sr">{e.tipo}</span></span>
+                        <span className={`tag ent-etiqueta ent-etiqueta--${tom(e.tipo)}`}>{e.tipo}</span>
                         <span className="ent-card-titulo">{e.titulo}</span>
                         <span className="ent-selos">
-                          <span className="ent-selo ent-selo--materia">{sigla(e.materiaId)}</span>
+                          <span className="ent-selo ent-selo--materia"><MateriaDot cor={corDaMateria(state, e.materiaId)} />{sigla(e.materiaId)}</span>
                           <span className={`ent-selo ${feito ? 'ent-selo--ok' : atrasada ? 'ent-selo--atrasada' : ''}`} title={textoRelativo(e, ref)}>
-                            <Icone d="M12 6v6l4 2M12 3a9 9 0 100 18 9 9 0 000-18z" />{diaMes(e.data)}{e.hora && ` ${e.hora}`}
-                            <span className="ent-sr"> — {textoRelativo(e, ref)}</span>
+                            {feito ? <Icon nome="check" tamanho={13} className="anim-check" /> : <Icone d="M12 6v6l4 2M12 3a9 9 0 100 18 9 9 0 000-18z" />}
+                            {diaMes(e.data)}{e.hora && ` ${e.hora}`}
+                            <span className="sr-only"> — {textoRelativo(e, ref)}</span>
                           </span>
-                          {e.valeNota && <span className="ent-selo"><Icone d="M5 20V11M11 20V5M17 20v-6" />{textoPeso(e, state.notas).replace(/^.*?(\d+%).*$/, '$1')}<span className="ent-sr"> {textoPeso(e, state.notas)}</span></span>}
-                          {e.observacao && <span className="ent-selo" title={e.observacao}><Icone d="M4 6h16M4 12h16M4 18h10" /><span className="ent-sr">Tem observação</span></span>}
+                          {e.valeNota && <span className="ent-selo"><Icone d="M5 20V11M11 20V5M17 20v-6" />{textoPeso(e, state.notas).replace(/^.*?(\d+%).*$/, '$1')}<span className="sr-only"> {textoPeso(e, state.notas)}</span></span>}
+                          {e.observacao && <span className="ent-selo" title={e.observacao}><Icone d="M4 6h16M4 12h16M4 18h10" /><span className="sr-only">Tem observação</span></span>}
                         </span>
                       </button>
                     </li>
@@ -164,7 +166,7 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
               )}
               {c.id !== 'entregue' && (adicionando === c.id
                 ? <NovoCartao coluna={c.id} materiaPadrao={materiaId} onFechar={() => setAdicionando(null)} />
-                : <button type="button" className="ent-add" onClick={() => setAdicionando(c.id)}>+ Adicionar um cartão<span className="ent-sr"> em {c.rotulo}</span></button>)}
+                : <button type="button" className="ent-add" onClick={() => setAdicionando(c.id)}>+ Adicionar um cartão<span className="sr-only"> em {c.rotulo}</span></button>)}
             </section>
           )
         })}
