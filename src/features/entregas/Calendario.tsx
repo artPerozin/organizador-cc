@@ -1,115 +1,105 @@
-import { useRef, useState, type ReactNode } from 'react'
 import type { Entrega } from '@/domain/types'
-import { Icon } from '@/ui/Icon'
-import { Modal } from '@/ui/Modal'
-import { PageHeader } from '@/ui/Page'
-import { entregasAtivas, entregasDoDia } from '@/domain/selectors'
-import { diaCurto, gradeDoMes, nomeMes, parseISO } from '@/lib/datas'
+import { porPrazo, siglaMateria, textoPeso } from '@/domain/selectors'
+import { diaCurto, gradeDoMes, nomeMes } from '@/lib/datas'
 import { useHoje } from '@/lib/useHoje'
 import { useStore } from '@/store/store'
-import { Pill } from '@/ui/Pill'
-import { atrasadas, estaAtrasada, proximos7Dias, rotulo, rotuloCurto, subPainel, textoAtrasadas, tom } from './domain'
-import { NovaEntrega } from './NovaEntrega'
+import { cx } from '@/ui/cx'
+import { corDaMateria, MateriaDot } from '@/ui/MateriaDot'
+import { atrasadas, dataCompleta, estadoDe, proximos7Dias, textoRelativo } from './domain'
+import { GlifoEstado } from './GlifoEstado'
+import { BotaoConcluir } from './Quadro'
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
-/** Visão B: mês navegável com chips por tipo, legenda, "Próximos 7 dias" e banner de atrasadas (RF-E7). */
-export function VisaoCalendario({ seg }: { seg: ReactNode }) {
+/** Chip do dia: ponto da matéria + título; na 2ª linha o estado em texto (atrasada / aguardando nota) ou a hora, e a sigla. */
+function Chip({ e, onAbrir }: { e: Entrega; onAbrir: (id: string) => void }) {
   const { state } = useStore()
   const ref = useHoje()
-  const [mes, setMes] = useState(() => { const d = parseISO(ref); return new Date(d.getFullYear(), d.getMonth(), 1) })
-  const [formAberto, setFormAberto] = useState(false)
-  const [editando, setEditando] = useState<Entrega | null>(null)
-  const botaoNovo = useRef<HTMLButtonElement>(null)
-  const ano = mes.getFullYear()
-  const mes0 = mes.getMonth()
-  const celulas = gradeDoMes(ano, mes0)
+  const est = estadoDe(e, ref)
+  // célula estreita: estado de alerta sozinho (não pode ser cortado); senão hora · sigla
+  const alerta = est === 'atrasada' || est === 'aguardando'
+  const sigla = siglaMateria(state, e.materiaId)
+  const detalhe = alerta ? textoRelativo(e, ref).replace(/ há .*/, '') : `${e.entregue ? 'entregue' : e.hora || 'fim do dia'} · ${sigla}`
+  const nome = [`${e.titulo} · ${sigla}`, e.tipo, est !== 'pendente' && textoRelativo(e, ref), dataCompleta(e, ref)].filter(Boolean).join(', ')
+  return (
+    <button type="button" className={`ent-chip ent-chip--${est}`} aria-label={nome} onClick={() => onAbrir(e.id)}>
+      <span className="ent-chip-l1"><MateriaDot cor={corDaMateria(state, e.materiaId)} />{e.titulo}</span>
+      <span className="ent-chip-l2"><GlifoEstado estado={est} />{detalhe}</span>
+    </button>
+  )
+}
+
+/** Linha do painel lateral: concluir + abrir. */
+function Linha({ e, onAbrir }: { e: Entrega; onAbrir: (id: string) => void }) {
+  const { state } = useStore()
+  const ref = useHoje()
+  const est = estadoDe(e, ref)
+  const peso = textoPeso(e, state.notas)
+  return (
+    <li className="ent-lp">
+      <BotaoConcluir e={e} />
+      <button type="button" className="ent-lp-corpo" onClick={() => onAbrir(e.id)}
+        aria-label={[`${e.titulo} · ${siglaMateria(state, e.materiaId)}`, textoRelativo(e, ref), e.tipo, dataCompleta(e, ref), peso].filter(Boolean).join(', ')}>
+        <span className={`ent-prazo ent-prazo--${est}`}><GlifoEstado estado={est} />{textoRelativo(e, ref)}</span>
+        <span className="ent-lp-titulo"><MateriaDot cor={corDaMateria(state, e.materiaId)} />{e.titulo} · {siglaMateria(state, e.materiaId)}</span>
+        <span className="ent-lp-sub">{e.tipo} · {dataCompleta(e, ref)}{peso && ` · ${peso}`}</span>
+      </button>
+    </li>
+  )
+}
+
+/** Visão Calendário: mês com chips (mesmos filtros do quadro), atrasadas e "Próximos 7 dias" ao lado; dia vazio cria entrega. */
+export function Calendario({ entregas, mes, onAbrir, onNova }:
+  { entregas: Entrega[]; mes: { ano: number; mes0: number }; onAbrir: (id: string) => void; onNova: (data: string) => void }) {
+  const ref = useHoje()
+  const celulas = gradeDoMes(mes.ano, mes.mes0)
   const semanas = Array.from({ length: celulas.length / 7 }, (_, i) => celulas.slice(i * 7, i * 7 + 7))
-  const atras = atrasadas(entregasAtivas(state), ref)
-  const banner = textoAtrasadas(atras)
-  const prox = proximos7Dias(entregasAtivas(state), ref)
-  const fecharForm = () => { setFormAberto(false); botaoNovo.current?.focus() }
+  const doDia = (d: string) => entregas.filter((e) => e.data === d).sort(porPrazo)
+  const atras = atrasadas(entregas, ref)
+  const prox = proximos7Dias(entregas, ref)
 
   return (
-    <>
-      <PageHeader olho={`${state.semestre.rotulo} · calendário`} titulo="Entregas e provas" visoes={seg}
-        acao={<button ref={botaoNovo} type="button" className="btn btn--primary ent-novo" aria-expanded={formAberto}
-          onClick={() => setFormAberto((v) => !v)}>+ Nova entrega</button>}
-        barra={<>
-          <div className="ent-acoes">
-            <button type="button" className="btn btn--icon" aria-label="Mês anterior" title="Mês anterior" onClick={() => setMes(new Date(ano, mes0 - 1, 1))}><Icon nome="seta-esq" /></button>
-            <strong className="ent-mes" aria-live="polite">{nomeMes(ano, mes0)}</strong>
-            <button type="button" className="btn btn--icon" aria-label="Próximo mês" title="Próximo mês" onClick={() => setMes(new Date(ano, mes0 + 1, 1))}><Icon nome="seta-dir" /></button>
-          </div>
-          <ul className="ent-legenda" aria-label="Legenda">
-            {(['Prova', 'Trabalho', 'Lista'] as const).map((t) => <li key={t}><span className={`pill pill--${tom(t)} ent-chip`}>{t}</span></li>)}
-            <li><span className="ent-amostra" aria-hidden="true" />atrasada</li>
-          </ul>
-        </>} />
-      <div className="ent-corpo anim-visao">
-        <section className="ent-cal" aria-label="Calendário do mês">
-          <table>
-            <caption className="sr-only">{nomeMes(ano, mes0)}</caption>
-            <thead><tr>{DIAS.map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
-            <tbody>
-              {semanas.map((sem) => (
-                <tr key={sem[0].data}>
-                  {sem.map((c) => {
-                    const es = entregasDoDia(state, c.data)
-                    const ehHoje = c.data === ref
-                    return (
-                      <td key={c.data} className={c.doMes ? undefined : 'ent-fora'}>
-                        <span className={ehHoje ? 'ent-dia ent-dia--hoje' : 'ent-dia'} aria-current={ehHoje ? 'date' : undefined}>
-                          {Number(c.data.slice(8))}
-                        </span>
-                        {es.length > 0 && (
-                          <ul>
-                            {es.map((e) => {
-                              const atrasada = estaAtrasada(e, ref)
-                              return (
-                                <li key={e.id} title={rotulo(e)} className={`pill pill--${tom(e.tipo)} ent-chip${atrasada ? ' ent-chip--atrasada' : ''}${e.entregue ? ' ent-chip--feita' : ''}`}>
-                                  <button type="button" className="ent-chip-btn" onClick={() => setEditando(e)} aria-label={`Editar ${rotulo(e)}`}>
-                                    <span className="sr-only">{e.tipo}: </span>{rotuloCurto(e)}
-                                    {atrasada && <span className="sr-only"> (atrasada)</span>}
-                                    {e.entregue && <span className="sr-only"> (entregue)</span>}
-                                  </button>
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        )}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <div className="ent-corpo">
+      <section className="ent-cal" aria-label={`Calendário de ${nomeMes(mes.ano, mes.mes0).toLowerCase()}`}>
+        <table>
+          <thead><tr>{DIAS.map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
+          <tbody>
+            {semanas.map((sem) => (
+              <tr key={sem[0].data}>
+                {sem.map((c) => {
+                  const es = doDia(c.data)
+                  const ehHoje = c.data === ref
+                  // dia vazio: clicar cria uma entrega com essa data (atalho de mouse/toque; no teclado, "+ Nova entrega")
+                  const criar = es.length ? undefined : () => onNova(c.data)
+                  return (
+                    <td key={c.data} className={cx(!c.doMes && 'ent-fora', criar && 'ent-livre')} aria-current={ehHoje ? 'date' : undefined}
+                      onClick={criar} title={criar && `Nova entrega em ${diaCurto(c.data)}`}>
+                      <span className={cx('ent-dia', ehHoje && 'ent-dia--hoje')}>
+                        {Number(c.data.slice(8))}{ehHoje && <span className="sr-only">, hoje</span>}
+                      </span>
+                      {es.length > 0 && <ul>{es.map((e) => <li key={e.id}><Chip e={e} onAbrir={onAbrir} /></li>)}</ul>}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <aside className="ent-lado" aria-label="Atrasadas e próximos 7 dias">
+        {atras.length > 0 && (
+          <section className="ent-lado-sec">
+            <h2 className="ent-lado-h ent-lado-h--atr">Atrasadas <span className="ent-conta">{atras.length}</span></h2>
+            <ul className="ent-lp-lista">{atras.map((e) => <Linha key={e.id} e={e} onAbrir={onAbrir} />)}</ul>
+          </section>
+        )}
+        <section className="ent-lado-sec">
+          <h2 className="ent-lado-h">Próximos 7 dias <span className="ent-conta">{prox.length}</span></h2>
+          {prox.length > 0
+            ? <ul className="ent-lp-lista">{prox.map((e) => <Linha key={e.id} e={e} onAbrir={onAbrir} />)}</ul>
+            : <p className="ent-lado-vazio">Nada vence nos próximos 7 dias.</p>}
         </section>
-        <div className="ent-lado">
-          {formAberto && <NovaEntrega onSalvo={fecharForm} onCancelar={fecharForm} />}
-          <aside className="card ent-prox" aria-label="Próximos 7 dias">
-            <h2>Próximos 7 dias</h2>
-            {prox.length > 0 ? (
-              <ul>
-                {prox.map((e) => (
-                  <li key={e.id}>
-                    <div className="ent-prox-topo"><Pill tom={tom(e.tipo)}>{e.tipo}</Pill><span>{diaCurto(e.data)}</span></div>
-                    <div className="ent-prox-titulo">{rotulo(e)}</div>
-                    <div className="ent-prox-sub">{subPainel(e, state.notas, ref)}</div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="ent-prox-vazio">Nada para os próximos 7 dias.</p>}
-            {atras.length > 0 && <div className="ent-banner"><strong>{banner.titulo}</strong> {banner.lista}</div>}
-          </aside>
-        </div>
-      </div>
-      {editando && (
-        <Modal titulo="Editar entrega" onFechar={() => setEditando(null)}>
-          <NovaEntrega entrega={editando} onSalvo={() => setEditando(null)} onCancelar={() => setEditando(null)} />
-        </Modal>
-      )}
-    </>
+      </aside>
+    </div>
   )
 }

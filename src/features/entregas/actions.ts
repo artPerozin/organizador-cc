@@ -2,15 +2,15 @@
 // e (exceção do contrato) acrescentam Avaliacao em state.notas[materiaId].
 import type { AppState, Entrega, Preferencias } from '@/domain/types'
 import { novoId } from '@/lib/id'
-import { NOVA_AVALIACAO, validar, type Coluna, type Rascunho } from './domain'
+import { lerPeso, NOVA_AVALIACAO, validar, type Coluna, type Rascunho } from './domain'
 
 export const definirVisao = (v: Preferencias['entregas']) => (s: AppState): AppState =>
   ({ ...s, prefs: { ...s.prefs, entregas: v } })
 
-/** Única escrita fora da fatia: acrescenta {id, nome, peso: 0, nota: null} em notas[materiaId]. */
-export const criarAvaliacao = (materiaId: string, nome: string, id: string = novoId()) => (s: AppState): AppState => ({
+/** Única escrita fora da fatia: acrescenta {id, nome, peso, nota: null} em notas[materiaId]. */
+export const criarAvaliacao = (materiaId: string, nome: string, peso: number, id: string = novoId()) => (s: AppState): AppState => ({
   ...s,
-  notas: { ...s.notas, [materiaId]: [...(s.notas[materiaId] ?? []), { id, nome: nome.trim(), peso: 0, nota: null }] },
+  notas: { ...s.notas, [materiaId]: [...(s.notas[materiaId] ?? []), { id, nome: nome.trim(), peso, nota: null }] },
 })
 
 /** Campos da entrega vindos do rascunho (e a avaliação nova, se "Nova avaliação…"). null = rascunho inválido. Estudo nunca vale nota. */
@@ -19,7 +19,7 @@ function aplicar(r: Rascunho, idAvaliacao: string, s: AppState) {
   const valeNota = r.valeNota && r.tipo !== 'Estudo'
   const criar = valeNota && r.avaliacao === NOVA_AVALIACAO
   return {
-    base: criar ? criarAvaliacao(r.materiaId, r.novaAvaliacao, idAvaliacao)(s) : s,
+    base: criar ? criarAvaliacao(r.materiaId, r.novaAvaliacao, lerPeso(r.pesoAvaliacao) ?? 0, idAvaliacao)(s) : s,
     campos: {
       titulo: r.titulo.trim(), materiaId: r.materiaId, tipo: r.tipo, data: r.data, hora: r.hora, valeNota,
       avaliacaoId: !valeNota ? null : criar ? idAvaliacao : r.avaliacao || null, observacao: r.observacao.trim(),
@@ -44,6 +44,10 @@ export const editar = (id: string, r: Rascunho, idAvaliacao: string = novoId()) 
 
 /** Exclui só a entrega; a avaliação em Notas (e a nota lançada) permanece. */
 export const remover = (id: string) => (s: AppState): AppState => ({ ...s, entregas: s.entregas.filter((e) => e.id !== id) })
+
+/** Desfazer da exclusão: devolve a entrega como era (a ordem no array não importa; as telas ordenam por prazo). */
+export const restaurar = (e: Entrega) => (s: AppState): AppState =>
+  s.entregas.some((x) => x.id === e.id) ? s : { ...s, entregas: [...s.entregas, e] }
 
 /** Move para uma coluna do quadro: 'entregue' marca como entregue; as demais reabrem na etapa. A posição na coluna é sempre por prazo. */
 export const mover = (id: string, coluna: Coluna) => (s: AppState): AppState => {
