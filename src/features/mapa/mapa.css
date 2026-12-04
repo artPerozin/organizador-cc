@@ -1,6 +1,6 @@
 /* Mapa (aba da tela Curso) — prefixo mapa-, só tokens. Medidas em px da visão por área vêm de domain.ts (GEO/LAYOUT). */
 .mapa { display: flex; flex-direction: column; gap: var(--s-4) }
-.mapa-visao { display: flex; flex-direction: column; gap: var(--s-4) }
+.mapa-visao { display: flex; flex-direction: column; gap: var(--s-4); container-type: inline-size }
 
 /* Barra: visão + simulação */
 .mapa-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5) }
@@ -139,14 +139,17 @@
 }
 .mapa-dica-rolar { display: none; color: var(--ink-3) }
 
-/* Diagrama mais largo que a tela: o fim esmaece para mostrar que há mais à direita */
-@media (max-width: 1239px) {
+/* Menos de 940 px de conteúdo (900–1210 px de tela com a barra aberta): o painel desce para baixo da grade e
+   o diagrama por área passa a rolar; o fim esmaece para mostrar que há mais à direita */
+@container (max-width: 939px) {
+  .mapa-fase { grid-template-columns: minmax(0, 1fr) }
+  .mapa-det--lateral { position: static }
   .mapa-area-moldura::after {
     content: ''; position: absolute; top: 1px; right: 0; bottom: 1px; width: var(--s-7); pointer-events: none;
     border-radius: 0 var(--r-lg) var(--r-lg) 0; background: linear-gradient(to right, transparent, var(--paper));
   }
 }
-@media (max-width: 1439px) {
+@container (max-width: 1100px) {
   /* info | marcar  /  requer | libera */
   .mapa-det--topo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
   .mapa-det--topo .mapa-det-info { grid-area: 1 / 1 }
