@@ -1,16 +1,17 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { STORAGE_KEY, StoreProvider } from '@/store/store'
-import { criarEstadoInicial } from '@/data/seed'
+import { CHAVE_PREFS, STORAGE_KEY, StoreProvider } from '@/store/store'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from '@/domain/types'
 import Page from '.'
 
 const montar = (s?: AppState) => {
   const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
-  const r = render(<StoreProvider initial={s ?? criarEstadoInicial()}><Page /></StoreProvider>)
+  const r = render(<StoreProvider initial={s ?? criarEstadoExemplo()}><Page /></StoreProvider>)
   return { user, ...r }
 }
 const salvo = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
 const blocos = (dia: string) =>
   within(screen.getByRole('list', { name: `Aulas de ${dia}` })).queryAllByRole('listitem')
     .map((li) => `${li.querySelector('.sem-bloco-sigla')?.textContent} ${li.querySelector('.sem-bloco-info')?.textContent}`)
@@ -78,7 +79,7 @@ describe('Semana · grade', () => {
   })
 
   it('só mostra matérias "cursando" (grade, formulário e lista acompanham o Mapa)', () => {
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     s.status.MFO = 'done'
     montar(s)
     expect(blocos('Quarta, 02/12')).toEqual(['EDA II 19:00–21:00'])
@@ -100,7 +101,7 @@ describe('Semana · formulário e período', () => {
     expect(sala).toHaveAttribute('aria-invalid', 'true')
     expect(sala).toHaveAccessibleDescription('Informe a sala.')
     expect(sala).toHaveFocus()
-    expect(salvo().aulas).toHaveLength(6)
+    expect(salvo()).toBeNull() // nada gravado
 
     await user.selectOptions(form.getByLabelText('Matéria'), 'COM')
     await user.selectOptions(form.getByLabelText('Dia da semana'), 'Sábado')
@@ -141,7 +142,7 @@ describe('Semana · formulário e período', () => {
   })
 
   it('sem matérias cursando, avisa e aponta para o Mapa', () => {
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     for (const id of ['MFO', 'COM', 'EDA2']) s.status[id] = 'done'
     montar(s)
     expect(screen.getByRole('link', { name: 'Marque no Mapa de matérias' })).toHaveAttribute('href', '#/mapa')
@@ -167,7 +168,7 @@ describe('Semana · agenda', () => {
     const { user, unmount } = montar()
     await user.click(screen.getByRole('button', { name: 'Agenda' }))
     expect(screen.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-pressed', 'true')
-    expect(salvo().prefs.semana).toBe('agenda')
+    expect(prefs().semana).toBe('agenda')
 
     const linhas = (nome: string) => within(screen.getByRole('region', { name: nome })).getAllByRole('listitem').map((li) => li.textContent)
     expect(linhas('Segunda, 30/11')).toEqual(['08:00–10:00AulaMFO · Métodos Formais', '23:59ListaLista 5 · EDA IIatrasada'])
@@ -243,7 +244,7 @@ describe('Semana · editar aula, sobreposição e período', () => {
     const { user } = montar()
     await user.click(screen.getByRole('button', { name: 'Editar aula de MFO, Segunda 08:00–10:00' }))
     const f = within(screen.getByRole('complementary', { name: 'Editar aula' }))
-    expect(f.getByLabelText('Sala')).toHaveValue(salvo().aulas.find((a) => a.id === 'a1')!.sala)
+    expect(f.getByLabelText('Sala')).toHaveValue(criarEstadoExemplo().aulas.find((a) => a.id === 'a1')!.sala)
     await user.clear(f.getByLabelText('Sala'))
     await user.type(f.getByLabelText('Sala'), 'Z-9')
     await user.click(f.getByRole('button', { name: 'Salvar alterações' }))
@@ -260,14 +261,35 @@ describe('Semana · editar aula, sobreposição e período', () => {
     await user.type(f.getByLabelText('Sala'), 'X-1') // Segunda 08:00–10:00 já é de MFO
     await user.click(f.getByRole('button', { name: 'Salvar aula' }))
     expect(confirmar).toHaveBeenCalledWith('Horário sobreposto', expect.stringContaining('MFO'), 'Salvar mesmo assim')
-    expect(salvo()?.aulas ?? criarEstadoInicial().aulas).toHaveLength(6)
+    expect(salvo()).toBeNull() // recusou: nada gravado
     await user.click(f.getByRole('button', { name: 'Salvar aula' }))
     await waitFor(() => expect(salvo().aulas).toHaveLength(7))
+  })
+
+  it('aula escondida (matéria que já não é "cursando") não acusa sobreposição', async () => {
+    const s = criarEstadoExemplo()
+    s.status.MFO = 'done'
+    const { user } = montar(s)
+    const f = within(screen.getByRole('complementary', { name: 'Adicionar aula' }))
+    await user.selectOptions(f.getByLabelText('Matéria'), 'COM')
+    await user.type(f.getByLabelText('Sala'), 'X-1') // Segunda 08:00–10:00 era de MFO
+    await user.click(f.getByRole('button', { name: 'Salvar aula' }))
+    expect(confirmar).not.toHaveBeenCalled()
+    await waitFor(() => expect(salvo().aulas).toHaveLength(7))
+  })
+
+  it('entrega no domingo abre a coluna do domingo na grade e na agenda', async () => {
+    const s = criarEstadoExemplo()
+    s.entregas.push({ ...s.entregas[0], id: 'dom', titulo: 'Lista 7', data: '2026-12-06', hora: '23:59' })
+    const { user } = montar(s)
+    expect(within(screen.getByRole('region', { name: 'Grade semanal' })).getByText('Dom 06/12').parentElement).toHaveTextContent('Lista 7 · EDA II')
+    await user.click(screen.getByRole('button', { name: 'Agenda' }))
+    expect(screen.getByRole('region', { name: 'Domingo, 06/12' })).toHaveTextContent('Lista 7 · EDA II')
   })
 
   it('Semana | Mês persiste nas preferências', async () => {
     const { user } = montar()
     await user.click(screen.getByRole('button', { name: 'Mês' }))
-    expect(salvo().prefs.semanaPeriodo).toBe('mes')
+    expect(prefs().semanaPeriodo).toBe('mes')
   })
 })

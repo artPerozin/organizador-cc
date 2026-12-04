@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from '@/domain/types'
-import { StoreProvider, STORAGE_KEY } from '@/store/store'
+import { CHAVE_PREFS, StoreProvider, STORAGE_KEY } from '@/store/store'
 import { confirmarExclusao, sucesso } from '@/ui/feedback'
 import Page from '.'
 
@@ -15,12 +15,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 function montar(ajuste: (s: AppState) => void = () => {}) {
-  const s = criarEstadoInicial()
+  const s = criarEstadoExemplo()
   ajuste(s)
   render(<StoreProvider initial={s}><Page /></StoreProvider>)
   return userEvent.setup()
 }
 const salvo = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
 const col = (nome: string) => screen.getByRole('region', { name: nome })
 const form = () => within(screen.getByRole('complementary', { name: /entrega$/ }))
 const h1 = () => screen.getByRole('heading', { level: 1 })
@@ -115,10 +116,10 @@ describe('Entregas · quadro (estilo Trello)', () => {
   it('exclui só depois de confirmar; cancelar não remove', async () => {
     const user = montar()
     vi.mocked(confirmarExclusao).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
-    const total = salvo().entregas.length
+    const total = criarEstadoExemplo().entregas.length
     await abrir(user, cards('A fazer').find((li) => li.textContent?.includes('Lista 6'))!)
     await user.click(screen.getByRole('button', { name: 'Excluir entrega' }))
-    expect(salvo().entregas).toHaveLength(total)
+    expect(salvo()).toBeNull() // cancelou: nada gravado
     await user.click(screen.getByRole('button', { name: 'Excluir entrega' }))
     expect(salvo().entregas).toHaveLength(total - 1)
     expect(salvo().entregas.some((e) => e.titulo === 'Lista 6')).toBe(false)
@@ -137,7 +138,7 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
     expect(titulo).toHaveAttribute('aria-invalid', 'true')
     expect(titulo).toHaveAccessibleDescription('Informe o título.')
     expect(titulo).toHaveFocus()
-    expect(salvo().entregas).toHaveLength(7)
+    expect(salvo()).toBeNull()
 
     await user.type(titulo, 'Lista 7')
     expect(form().queryByText('Informe o título.')).toBeNull() // erro some ao corrigir
@@ -157,7 +158,7 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
     expect(salvo().entregas.at(-1)).toMatchObject({ titulo: 'Lista 7', materiaId: 'MFO', tipo: 'Lista', observacao: 'Cap. 4', valeNota: false, avaliacaoId: null })
 
     await user.click(screen.getByRole('button', { name: 'Calendário' }))
-    expect(salvo().prefs.entregas).toBe('calendario')
+    expect(prefs().entregas).toBe('calendario')
     expect(screen.getByTitle('Lista 7 · MFO')).toHaveClass('pill--lista')
   })
 
@@ -191,9 +192,10 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
 
     await user.type(nome, 'Seminário')
     await user.click(form().getByRole('button', { name: 'Salvar entrega' }))
-    expect(salvo().notas.COM.at(-1)).toEqual({ id: 'com-av1', nome: 'Seminário', peso: 0, nota: null })
+    const nova = salvo().notas.COM.at(-1)!
+    expect(nova).toMatchObject({ nome: 'Seminário', peso: 0, nota: null })
     expect(salvo().notas.COM).toHaveLength(5)
-    expect(salvo().entregas.at(-1)).toMatchObject({ titulo: 'Seminário', materiaId: 'COM', valeNota: true, avaliacaoId: 'com-av1' })
+    expect(salvo().entregas.at(-1)).toMatchObject({ titulo: 'Seminário', materiaId: 'COM', valeNota: true, avaliacaoId: nova.id })
     expect(within(col('A fazer')).getByText('Seminário')).toBeInTheDocument()
     expect(col('A fazer')).toHaveTextContent('vale 0%')
 
@@ -264,7 +266,7 @@ describe('Entregas · visão calendário (B)', () => {
 
     // volta para a lista pela preferência
     await user.click(screen.getByRole('button', { name: 'Quadro' }))
-    expect(salvo().prefs.entregas).toBe('quadro')
+    expect(prefs().entregas).toBe('quadro')
     expect(h1()).toHaveTextContent('7 pendentes')
   })
 })

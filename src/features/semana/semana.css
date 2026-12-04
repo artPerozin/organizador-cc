@@ -15,7 +15,7 @@
 
 /* Grade (Semana·A) */
 .sem-grade-box{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
-.sem-grade{display:grid;grid-template-columns:56px repeat(6,minmax(110px,1fr));grid-template-rows:minmax(64px,auto) calc(15 * var(--sem-h));min-width:760px}
+.sem-grade{display:grid;grid-template-columns:56px repeat(var(--sem-dias,6),minmax(110px,1fr));grid-template-rows:minmax(64px,auto) calc(15 * var(--sem-h));min-width:760px}
 .sem-dia{padding:6px 8px;border-bottom:1px solid var(--sem-cinza)}
 .sem-dia--hoje{background:var(--today-bg)}
 .sem-dia-nome{font-size:13px;font-weight:600}

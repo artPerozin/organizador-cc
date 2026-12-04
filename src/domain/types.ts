@@ -1,4 +1,4 @@
-// CONTRATO COMPARTILHADO entre as 4 frentes. Só o orquestrador altera este arquivo.
+// CONTRATO COMPARTILHADO entre as frentes. Só o orquestrador altera este arquivo.
 // Pedidos de mudança: docs/coordination/requests-<frente>.md
 
 export type StatusMateria = 'done' | 'doing' | 'none' // cursei | cursando | não cursei
@@ -27,12 +27,15 @@ export interface Aula {
 }
 
 export interface Semestre {
+  id: string // v1 migrado: derivado do rótulo (determinístico); novos: novoId()
   rotulo: string // "2026/2"
   inicio: string // 'YYYY-MM-DD' ou ''
   fim: string // 'YYYY-MM-DD' ou ''
 }
 
-export type TipoEntrega = 'Lista' | 'Trabalho' | 'Prova'
+export const TIPOS_ENTREGA = ['Lista', 'Trabalho', 'Prova', 'Estudo'] as const
+/** 'Estudo' = tarefa de estudo: nunca vale nota. */
+export type TipoEntrega = (typeof TIPOS_ENTREGA)[number]
 
 export interface Entrega {
   id: string
@@ -41,12 +44,11 @@ export interface Entrega {
   tipo: TipoEntrega
   data: string // 'YYYY-MM-DD'
   hora: string // 'HH:MM' ou ''
-  valeNota: boolean
+  valeNota: boolean // sempre false em 'Estudo'
   avaliacaoId: string | null // Avaliacao em Notas; só faz sentido se valeNota
   observacao: string
   entregue: boolean
-  ordem?: number // posição manual dentro da coluna do quadro; ausente = por data, depois dos ordenados
-  etapa?: 'fazer' | 'fazendo' // coluna do quadro enquanto pendente; ausente = 'fazer'
+  etapa?: 'fazer' | 'fazendo' // coluna do quadro enquanto pendente; ausente = 'fazer'. Ordem na coluna = sempre por prazo.
 }
 
 export interface Avaliacao {
@@ -54,6 +56,39 @@ export interface Avaliacao {
   nome: string
   peso: number // % (0–100)
   nota: number | null // 0–10; null = pendente
+}
+
+export interface LinkDisciplina { id: string; rotulo: string; url: string }
+
+/** Dados da matéria no semestre corrente. Ausente em `disciplinas` = tudo vazio (ver `infoDisciplina`). */
+export interface InfoDisciplina {
+  nome: string // nome real da optativa; '' = nome do currículo
+  professor: string
+  email: string
+  sala: string
+  links: LinkDisciplina[]
+  anotacoes: string
+  faltas: number
+  aulasPrevistas: number | null
+}
+
+export type Resultado = 'aprovado' | 'reprovado' | 'trancado'
+
+/** Uma matéria num semestre já encerrado (fotografia congelada). */
+export interface Cursada {
+  materiaId: string
+  resultado: Resultado
+  notaFinal: number | null
+  avaliacoes: Avaliacao[]
+  info: InfoDisciplina
+}
+
+export interface SemestreEncerrado extends Semestre {
+  encerradoEm: string // ISO
+  arquivado: boolean // só esconde da lista padrão; nunca apaga
+  cursadas: Cursada[]
+  aulas: Aula[]
+  entregas: Entrega[]
 }
 
 export interface Preferencias {
@@ -68,13 +103,22 @@ export interface Preferencias {
 }
 
 export interface AppState {
-  v: 1
+  v: 2
+  // ---- semestre corrente (mesmo formato da v1) ----
   status: Record<string, StatusMateria> // por Materia.id
   semestre: Semestre
   aulas: Aula[]
   entregas: Entrega[]
   notas: Record<string, Avaliacao[]> // por Materia.id
+  // ---- v2 ----
+  disciplinas: Record<string, InfoDisciplina> // por Materia.id
+  historico: SemestreEncerrado[] // ordem cronológica de encerramento
+  _quarentena?: unknown[] // itens inválidos lidos de um documento: guardados, nunca descartados
+  /** Preferências de interface: por aparelho (chave local própria), fora do documento salvo/sincronizado. */
   prefs: Preferencias
 }
+
+/** O que é salvo/sincronizado: o estado sem `prefs`. */
+export type Documento = Omit<AppState, 'prefs'>
 
 export const MEDIA_MINIMA = 6 // regra de aprovação: média ≥ 6,0 (e frequência ≥ 75%, informativa)

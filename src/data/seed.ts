@@ -1,7 +1,30 @@
-import type { AppState, Aula, Avaliacao, Entrega } from '@/domain/types'
+import type { AppState, Aula, Avaliacao, Entrega, Preferencias } from '@/domain/types'
+import { idSemestre, rotuloDoSemestre } from '@/domain/semestres'
+import { hoje } from '@/lib/datas'
 import { CURRICULO } from './curriculo'
 
-// Estado inicial = dados de exemplo dos wireframes (hoje = 02/12/2026, semestre 2026/2).
+const temaDoSistema = (): 'claro' | 'escuro' =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+
+export const prefsPadrao = (): Preferencias =>
+  ({ navAberta: true, tema: temaDoSistema(), mapa: 'fase', semana: 'grade', semanaPeriodo: 'semana', entregas: 'quadro', notas: 'tabela' })
+
+const statusTodos = (f: (id: string) => AppState['status'][string]) =>
+  Object.fromEntries(CURRICULO.map((c) => [c.id, f(c.id)]))
+
+/** Conta/navegador novo: nada cursado, listas vazias, semestre com rótulo da data atual (id estável, derivado do rótulo). */
+export function criarEstadoVazio(): AppState {
+  const rotulo = rotuloDoSemestre(hoje())
+  return {
+    v: 2,
+    status: statusTodos(() => 'none'),
+    semestre: { id: idSemestre(rotulo), rotulo, inicio: '', fim: '' },
+    aulas: [], entregas: [], notas: {}, disciplinas: {}, historico: [],
+    prefs: prefsPadrao(),
+  }
+}
+
+// Exemplo dos wireframes (hoje = 02/12/2026, semestre 2026/2). Só para testes e um futuro "Carregar exemplo".
 const CURSEI = ['PFN','LMA','AGT','ICD','TGS','GAN','ETI','EMI','MDI','SID','LPG','CDI1','EST','ALI','AOC','POO','AMS','EDA1','LFA','SOP','BAN1']
 const CURSANDO = ['MFO', 'COM', 'EDA2']
 
@@ -14,16 +37,11 @@ const ent = (id: string, titulo: string, materiaId: string, tipo: Entrega['tipo'
   avaliacaoId: string, entregue = false): Entrega =>
   ({ id, titulo, materiaId, tipo, data, hora, valeNota: true, avaliacaoId, observacao: '', entregue })
 
-const temaDoSistema = (): 'claro' | 'escuro' =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
-
-export function criarEstadoInicial(): AppState {
-  const status: AppState['status'] = {}
-  for (const c of CURRICULO) status[c.id] = CURSEI.includes(c.id) ? 'done' : CURSANDO.includes(c.id) ? 'doing' : 'none'
+export function criarEstadoExemplo(): AppState {
   return {
-    v: 1,
-    status,
-    semestre: { rotulo: '2026/2', inicio: '', fim: '' },
+    v: 2,
+    status: statusTodos((id) => (CURSEI.includes(id) ? 'done' : CURSANDO.includes(id) ? 'doing' : 'none')),
+    semestre: { id: idSemestre('2026/2'), rotulo: '2026/2', inicio: '', fim: '' },
     aulas: [
       aula('a1', 'MFO', 1, '08:00', '10:00'), aula('a2', 'MFO', 3, '08:00', '10:00'),
       aula('a3', 'COM', 2, '13:00', '15:00'), aula('a4', 'COM', 4, '13:00', '15:00'),
@@ -43,6 +61,8 @@ export function criarEstadoInicial(): AppState {
       ent('e6', 'Prova 2', 'COM', 'Prova', '2026-12-14', '13:00', 'com-p2'),
       ent('e7', 'Lista 5', 'MFO', 'Lista', '2026-11-27', '', 'mfo-listas', true),
     ],
-    prefs: { navAberta: true, tema: temaDoSistema(), mapa: 'fase', semana: 'grade', semanaPeriodo: 'semana', entregas: 'quadro', notas: 'tabela' },
+    disciplinas: {},
+    historico: [],
+    prefs: prefsPadrao(),
   }
 }

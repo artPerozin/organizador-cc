@@ -1,18 +1,19 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { StoreProvider, STORAGE_KEY } from '@/store/store'
-import { criarEstadoInicial } from '@/data/seed'
+import { CHAVE_PREFS, StoreProvider, STORAGE_KEY } from '@/store/store'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from '@/domain/types'
 import { confirmarExclusao } from '@/ui/feedback'
 import Page from '.'
 
 vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
 
-const montar = (s: AppState = criarEstadoInicial()) =>
+const montar = (s: AppState = criarEstadoExemplo()) =>
   render(<StoreProvider initial={s}><MemoryRouter><Page /></MemoryRouter></StoreProvider>)
 const resumo = () => within(screen.getByRole('complementary', { name: 'Resumo' }))
 const salvo = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!) as AppState
+const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
 
 describe('Notas — visão tabela (A)', () => {
   it('abas, resumo do seed, editar nota/peso, remover e adicionar atualizam o resumo', async () => {
@@ -111,7 +112,7 @@ describe('Notas — visão simulador (B)', () => {
     montar()
     await u.click(screen.getByRole('button', { name: 'Simulador' }))
     expect(screen.getByRole('button', { name: 'Simulador' })).toHaveAttribute('aria-pressed', 'true')
-    expect(salvo().prefs.notas).toBe('simulador')
+    expect(prefs().notas).toBe('simulador')
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
 
     const com = within(screen.getByRole('region', { name: 'COM' }))
@@ -165,7 +166,7 @@ describe('Notas — "+ Lançar nota"', () => {
 
   it('Esc fecha; sem pendentes mostra aviso', async () => {
     const u = userEvent.setup()
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     for (const id of Object.keys(s.notas)) s.notas[id] = s.notas[id].map((a) => ({ ...a, nota: a.nota ?? 5 }))
     montar(s)
     await u.click(screen.getByRole('button', { name: '+ Lançar nota' }))
@@ -178,7 +179,7 @@ describe('Notas — "+ Lançar nota"', () => {
 describe('Notas — estados vazios', () => {
   it('matéria sem avaliações: estado vazio nas duas visões, ação leva ao formulário', async () => {
     const u = userEvent.setup()
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     s.notas.EDA2 = []
     s.prefs.notas = 'simulador'
     montar(s)
@@ -194,16 +195,18 @@ describe('Notas — estados vazios', () => {
   })
 
   it('avaliação com peso 0 (criada por Entregas) aparece e dispara aviso se soma ≠ 100', async () => {
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     s.notas.EDA2 = [{ id: 'nova', nome: 'Lista 7', peso: 0, nota: null }]
     montar(s)
     await userEvent.click(screen.getByRole('tab', { name: 'EDA II' }))
     expect(screen.getByRole('textbox', { name: 'Peso de Lista 7' })).toHaveValue('0')
     expect(screen.getByText('Os pesos somam 0% — ajuste para 100%.')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma avaliação com peso ainda.')).toBeInTheDocument() // e não "Média final 0,00 · Em risco"
+    expect(screen.queryByText('Em risco')).toBeNull()
   })
 
   it('nenhuma matéria cursando: orienta ir ao Mapa', () => {
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     for (const id of Object.keys(s.status)) if (s.status[id] === 'doing') s.status[id] = 'none'
     montar(s)
     expect(screen.getByRole('link', { name: 'Mapa de matérias' })).toHaveAttribute('href', '/mapa')

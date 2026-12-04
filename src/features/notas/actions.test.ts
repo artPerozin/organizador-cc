@@ -1,9 +1,9 @@
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import { adicionarAvaliacao, lancarNota, mudarPeso, mudarVisao, removerAvaliacao } from './actions'
 import { calc } from './domain'
 
 describe('actions', () => {
-  const s = criarEstadoInicial()
+  const s = criarEstadoExemplo()
 
   it('lança e apaga nota sem tocar no resto do estado', () => {
     const s2 = lancarNota('MFO', 'mfo-p2', 6)(s)

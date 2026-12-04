@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import App from '@/app/App'
 
 const h = vi.hoisted(() => {
@@ -54,28 +54,32 @@ describe('login', () => {
 })
 
 describe('conta na nuvem', () => {
-  it('carrega o estado da conta, salva alterações e permite sair', async () => {
+  it('carrega o estado da conta (v1 migra para v2), salva só mudanças de dados e permite sair', async () => {
     const u = userEvent.setup()
     h.state.sessao = { user: h.user }
-    const remoto = criarEstadoInicial(); remoto.prefs.tema = 'escuro'; remoto.semestre.rotulo = '2099/9'
-    h.state.remoto = remoto
+    const ex = criarEstadoExemplo()
+    h.state.remoto = { ...ex, v: 1, prefs: { ...ex.prefs, tema: 'escuro' }, semestre: { rotulo: '2099/9', inicio: '', fim: '' } } // documento v1
     render(<App />)
     expect(await screen.findByRole('navigation', { name: 'Principal' })).toBeInTheDocument()
     expect(document.documentElement.dataset.theme).toBe('dark') // veio da conta
     expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
 
     await u.click(screen.getByRole('button', { name: 'Ativar modo claro' }))
+    await new Promise((r) => setTimeout(r, 900))
+    expect(h.state.upserts).toHaveLength(0) // montagem e tema não gravam na nuvem
+    await u.click(screen.getByRole('button', { name: 'Cursando' })) // TEG
     await waitFor(() => expect(h.state.upserts.length).toBeGreaterThan(0), { timeout: 3000 })
-    const row = h.state.upserts.at(-1) as { user_id: string; estado: { prefs: { tema: string }; semestre: { rotulo: string } } }
+    const row = h.state.upserts.at(-1) as { user_id: string; estado: { v: number; prefs?: unknown; status: Record<string, string>; semestre: { id: string; rotulo: string } } }
     expect(row.user_id).toBe('u1')
-    expect(row.estado.prefs.tema).toBe('claro')
-    expect(row.estado.semestre.rotulo).toBe('2099/9')
+    expect(row.estado).toMatchObject({ v: 2, semestre: { id: 'sem-2099-9', rotulo: '2099/9' } })
+    expect(row.estado.status.TEG).toBe('doing')
+    expect(row.estado.prefs).toBeUndefined()
 
     await u.click(screen.getByRole('button', { name: 'Sair' }))
     expect(h.fake.auth.signOut).toHaveBeenCalled()
   })
 
-  it('estado inválido na nuvem não derruba o app (cai no exemplo)', async () => {
+  it('estado inválido na nuvem não derruba o app', async () => {
     h.state.sessao = { user: h.user }
     h.state.remoto = { v: 1, entregas: null }
     render(<App />)

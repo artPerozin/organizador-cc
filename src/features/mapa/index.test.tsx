@@ -1,18 +1,19 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CURRICULO } from '@/data/curriculo'
-import { criarEstadoInicial } from '@/data/seed'
-import { StoreProvider, STORAGE_KEY } from '@/store/store'
+import { criarEstadoExemplo } from '@/data/seed'
+import { CHAVE_PREFS, StoreProvider, STORAGE_KEY } from '@/store/store'
 import { confirmar } from '@/ui/feedback'
 import Page from '.'
 
 vi.mock('@/ui/feedback', () => ({ confirmar: vi.fn(async () => true), confirmarExclusao: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
 
 const renderPage = (visao: 'fase' | 'area' = 'fase') => {
-  const s = criarEstadoInicial()
+  const s = criarEstadoExemplo()
   render(<StoreProvider initial={{ ...s, prefs: { ...s.prefs, mapa: visao } }}><Page /></StoreProvider>)
 }
 const salvo = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
 const legenda = () => screen.getByRole('group', { name: 'Legenda' })
 
 describe('Mapa — visão por fase (A)', () => {
@@ -74,7 +75,7 @@ describe('Mapa — visão por área (B)', () => {
   it('alterna e persiste a visão, mostra só a trilha, liga/desliga as outras ligações e compartilha a seleção', async () => {
     renderPage()
     await userEvent.click(screen.getByRole('button', { name: 'Por área' }))
-    expect(salvo().prefs.mapa).toBe('area')
+    expect(prefs().mapa).toBe('area')
 
     const area = screen.getByRole('region', { name: 'Matérias por área e fase' })
     expect(within(area).getAllByRole('button')).toHaveLength(CURRICULO.length)
@@ -138,9 +139,21 @@ describe('Mapa — sair de "Cursando"', () => {
     const painel = screen.getByRole('complementary', { name: 'Detalhes da matéria' })
     vi.mocked(confirmar).mockResolvedValueOnce(false)
     await userEvent.click(within(painel).getByRole('button', { name: 'Cursei' }))
-    expect(confirmar).toHaveBeenCalledWith('Tirar MFO de "Cursando"?', expect.stringContaining('aula(s)'), 'Tirar de Cursando')
-    expect(salvo().status.MFO).toBe('doing')
+    expect(confirmar).toHaveBeenCalledWith('Tirar MFO de "Cursando"?', expect.stringContaining('2 aula(s), 2 entrega(s) e 4 avaliação(ões)'), 'Tirar de Cursando')
+    expect(salvo()).toBeNull() // recusou: nada mudou
     await userEvent.click(within(painel).getByRole('button', { name: 'Cursei' }))
     await vi.waitFor(() => expect(salvo().status.MFO).toBe('done'))
+  })
+
+  it('matéria só com notas também pede confirmação, com a sigla no título', async () => {
+    const s = criarEstadoExemplo()
+    s.aulas = s.aulas.filter((a) => a.materiaId !== 'EDA2')
+    s.entregas = s.entregas.filter((e) => e.materiaId !== 'EDA2')
+    render(<StoreProvider initial={s}><Page /></StoreProvider>)
+    await userEvent.click(screen.getByRole('button', { name: 'Estrutura de Dados II — Cursando' }))
+    vi.mocked(confirmar).mockResolvedValueOnce(false)
+    await userEvent.click(within(screen.getByRole('complementary', { name: 'Detalhes da matéria' })).getByRole('button', { name: 'Não cursei' }))
+    expect(confirmar).toHaveBeenCalledWith('Tirar EDA II de "Cursando"?', expect.stringContaining('0 aula(s), 0 entrega(s) e 4 avaliação(ões)'), 'Tirar de Cursando')
+    expect(salvo()).toBeNull()
   })
 })

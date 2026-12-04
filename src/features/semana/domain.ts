@@ -1,7 +1,6 @@
 // Lógica pura da frente Semana. "Hoje"/"agora" sempre chegam por parâmetro (testável).
 import type { AppState, Aula, Entrega, Semestre, TipoEntrega } from '@/domain/types'
-import { entregasAtivas, entregasDoDia, materia, textoPeso } from '@/domain/selectors'
-import { materiasCursando } from '@/store/store'
+import { aulasAtivas, entregasAtivas, entregasDoDia, estaAtrasada, materia, materiasCursando, textoPeso } from '@/domain/selectors'
 import { addDias, diaMes, diffDias, parseISO, toISO } from '@/lib/datas'
 
 /** Grade 07:00–21:00: 15 faixas de 1 h (a última vai até 22:00). */
@@ -25,8 +24,11 @@ export const siglaNome = (id: string) => {
   return { sigla: m?.sigla ?? id, nome: m?.nome ?? '' }
 }
 
-/** Seg…Sáb a partir da segunda `seg`. */
-export const diasDaSemana = (seg: string) => Array.from({ length: 6 }, (_, i) => addDias(seg, i))
+/** Seg…Sáb a partir da segunda `seg`; com `s`, o domingo entra quando tem entrega nele (senão ela sumiria da semana). */
+export const diasDaSemana = (seg: string, s?: AppState) => {
+  const dom = addDias(seg, 6)
+  return Array.from({ length: s && entregasDoDia(s, dom).length ? 7 : 6 }, (_, i) => addDias(seg, i))
+}
 /** "30/11 – 05/12" */
 export const faixaSemana = (seg: string) => `${diaMes(seg)} – ${diaMes(addDias(seg, 5))}`
 
@@ -38,10 +40,7 @@ export const dentroDoPeriodo = (data: string, { inicio, fim }: Semestre) =>
 export function aulasDoDia(s: AppState, data: string): Aula[] {
   if (!dentroDoPeriodo(data, s.semestre)) return []
   const dia = parseISO(data).getDay()
-  const cursando = new Set(materiasCursando(s))
-  return s.aulas
-    .filter((a) => a.dia === dia && cursando.has(a.materiaId))
-    .sort((a, b) => a.inicio.localeCompare(b.inicio))
+  return aulasAtivas(s).filter((a) => a.dia === dia).sort((a, b) => a.inicio.localeCompare(b.inicio))
 }
 
 /** Posição do bloco na grade em minutos desde 07:00, recortada à janela visível. null = fora da grade. */
@@ -59,8 +58,9 @@ export function posicaoAgora(agora: Date): number | null {
 }
 
 export type EstadoEntrega = 'entregue' | 'atrasada' | 'pendente'
+/** Prova passada não é atrasada (aguarda nota): fica 'pendente' aqui. */
 export const estadoEntrega = (e: Entrega, hoje: string): EstadoEntrega =>
-  e.entregue ? 'entregue' : e.data < hoje ? 'atrasada' : 'pendente'
+  e.entregue ? 'entregue' : estaAtrasada(e, hoje) ? 'atrasada' : 'pendente'
 
 /** "Lista 6 · EDA II" */
 export const rotuloEntrega = (e: Entrega) => `${e.titulo} · ${siglaNome(e.materiaId).sigla}`
@@ -151,7 +151,8 @@ export const validarSemestre = (inicio: string, fim: string): string | null =>
 export const rascunhoDeAula = (a: Aula): RascunhoAula =>
   ({ materiaId: a.materiaId, dia: String(a.dia), inicio: a.inicio, fim: a.fim, sala: a.sala, professor: a.professor })
 
-/** Outra aula no mesmo dia com horário sobreposto (fim == início não conta). `ignorarId` = a própria aula em edição. */
+/** Outra aula no mesmo dia com horário sobreposto (fim == início não conta). `ignorarId` = a própria aula em edição.
+ *  Passe só as aulas do semestre atual (`aulasAtivas`): aulas escondidas não contam. */
 export function conflitoAula(r: RascunhoAula, aulas: Aula[], ignorarId?: string): Aula | undefined {
   const i = minutos(r.inicio)
   const f = minutos(r.fim)

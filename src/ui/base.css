@@ -39,7 +39,7 @@ a{color:var(--text-2)}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid}
 .pill--done,.pill--ok{background:var(--done-bg);border-color:var(--done-bd);color:var(--done-fg)}
 .pill--doing,.pill--warn{background:var(--doing-bg);border-color:var(--doing-bd);color:var(--doing-fg)}
-.pill--avail{background:var(--avail-bg);border-color:var(--avail-bd);color:var(--avail-fg)}
+.pill--avail,.pill--neutro{background:var(--avail-bg);border-color:var(--avail-bd);color:var(--avail-fg)}
 .pill--blocked,.pill--bad{background:var(--blocked-bg);border-color:var(--blocked-bd);color:var(--blocked-fg)}
 .pill--prova{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 .pill--trabalho{background:var(--border-mid);border-color:var(--border-strong);color:var(--text)}

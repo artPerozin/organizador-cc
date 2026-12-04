@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
-import type { AppState } from '@/domain/types'
-import { StoreProvider, carregar, validar } from '@/store/store'
+import type { AppState, Documento } from '@/domain/types'
+import { StoreProvider, carregar } from '@/store/store'
+import { carregarDoc } from '@/store/migracao'
 import { supabase } from './supabase'
 
 const TABELA = 'estado_usuario'
 
 /** Carrega o estado da conta antes de montar o app e o salva (com debounce) a cada mudança. Cache local por usuário. */
 export function EstadoNuvem({ user, children }: { user: User; children: ReactNode }) {
-  const chave = `organizador-cc:v1:${user.id}`
+  const chave = user.id // StoreProvider: cópia local em organizador-cc:<uid> (lê a antiga organizador-cc:v1:<uid>)
   const [inicial, setInicial] = useState<AppState | null>(null)
   const [falha, setFalha] = useState('')
   const [salvoOk, setSalvoOk] = useState(true)
@@ -20,13 +21,14 @@ export function EstadoNuvem({ user, children }: { user: User; children: ReactNod
       const { data, error } = await supabase!.from(TABELA).select('estado').eq('user_id', user.id).maybeSingle()
       if (!vivo) return
       if (error) { setFalha('Não foi possível carregar seus dados da nuvem. Mostrando a cópia deste aparelho.'); setInicial(carregar(chave)); return }
-      const remoto = validar(data?.estado)
-      setInicial(remoto ?? carregar(chave)) // conta nova: começa com o exemplo (ou a cópia local) e salva na primeira edição
+      const c = carregarDoc(data?.estado)
+      const remoto = c.ok ? c.estado : null
+      setInicial(remoto ?? carregar(chave)) // conta nova: começa vazia (ou com a cópia local) e salva na primeira edição
     })()
     return () => { vivo = false }
   }, [user.id, chave])
 
-  const salvar = useCallback((s: AppState) => {
+  const salvar = useCallback((s: Documento) => {
     clearTimeout(timer.current)
     timer.current = setTimeout(async () => {
       const { error } = await supabase!.from(TABELA).upsert({ user_id: user.id, estado: s, atualizado_em: new Date().toISOString() })

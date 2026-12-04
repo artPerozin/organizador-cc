@@ -1,4 +1,4 @@
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState, Aula } from '@/domain/types'
 import {
   agendaDoDia, aulasDoDia, dentroDoPeriodo, diasComEntregaPendente, diasDaSemana, estadoEntrega, faixaSemana,
@@ -6,7 +6,7 @@ import {
 } from './domain'
 
 const AGORA = new Date(2026, 11, 2, 10, 6) // = wireframes
-const s0 = () => criarEstadoInicial()
+const s0 = () => criarEstadoExemplo()
 const aula = (dia: Aula['dia'], inicio: string, fim: string, materiaId = 'MFO'): Aula =>
   ({ id: `${dia}${inicio}`, materiaId, dia, inicio, fim, sala: '', professor: '' })
 const siglas = (s: AppState, data: string) => aulasDoDia(s, data).map((a) => a.materiaId)
@@ -16,6 +16,15 @@ describe('semana e grade', () => {
     expect(diasDaSemana('2026-11-30')).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'])
     expect(faixaSemana('2026-11-30')).toBe('30/11 – 05/12')
     expect(faixaSemana('2026-12-28')).toBe('28/12 – 02/01')
+  })
+
+  it('domingo entra na semana quando tem entrega nele (senão ela sumiria)', () => {
+    const s = s0()
+    expect(diasDaSemana('2026-11-30', s)).toHaveLength(6)
+    s.entregas.push({ ...s.entregas[0], id: 'dom', data: '2026-12-06', hora: '23:59' })
+    expect(diasDaSemana('2026-11-30', s).at(-1)).toBe('2026-12-06')
+    s.status.EDA2 = 'done' // entrega escondida não abre o domingo
+    expect(diasDaSemana('2026-11-30', s)).toHaveLength(6)
   })
 
   it('grade tem linhas 07:00…21:00', () => {
@@ -64,11 +73,11 @@ describe('aulas do dia', () => {
   })
 
   it('respeita o período do semestre (inclusive nas bordas e com só um limite)', () => {
-    expect(dentroDoPeriodo('2026-12-02', { rotulo: '', inicio: '', fim: '' })).toBe(true)
-    expect(dentroDoPeriodo('2026-12-02', { rotulo: '', inicio: '2026-12-02', fim: '2026-12-02' })).toBe(true)
-    expect(dentroDoPeriodo('2026-12-01', { rotulo: '', inicio: '2026-12-02', fim: '' })).toBe(false)
-    expect(dentroDoPeriodo('2026-12-03', { rotulo: '', inicio: '', fim: '2026-12-02' })).toBe(false)
-    const s = { ...s0(), semestre: { rotulo: '2026/2', inicio: '2026-08-01', fim: '2026-12-01' } }
+    expect(dentroDoPeriodo('2026-12-02', { id: 's', rotulo: '', inicio: '', fim: '' })).toBe(true)
+    expect(dentroDoPeriodo('2026-12-02', { id: 's', rotulo: '', inicio: '2026-12-02', fim: '2026-12-02' })).toBe(true)
+    expect(dentroDoPeriodo('2026-12-01', { id: 's', rotulo: '', inicio: '2026-12-02', fim: '' })).toBe(false)
+    expect(dentroDoPeriodo('2026-12-03', { id: 's', rotulo: '', inicio: '', fim: '2026-12-02' })).toBe(false)
+    const s = { ...s0(), semestre: { id: 's', rotulo: '2026/2', inicio: '2026-08-01', fim: '2026-12-01' } }
     expect(siglas(s, '2026-12-01')).toEqual(['COM'])
     expect(siglas(s, '2026-12-02')).toEqual([])
   })
@@ -124,6 +133,7 @@ describe('agenda do dia (hoje = Qua 02/12 10:06)', () => {
     expect(estadoEntrega(e, '2026-12-02')).toBe('atrasada')
     expect(estadoEntrega(e, '2026-11-30')).toBe('pendente')
     expect(estadoEntrega({ ...e, entregue: true }, '2026-12-02')).toBe('entregue')
+    expect(estadoEntrega({ ...e, tipo: 'Prova' }, '2026-12-02')).toBe('pendente') // prova passada aguarda nota, não "atrasa"
   })
 })
 
