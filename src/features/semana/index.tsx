@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+// Semana — pergunta: "Onde e quando tenho aula nesta semana?" · ação principal: "+ Aula" (Nova aula).
+import { useEffect, useState } from 'react'
+import type { Preferencias } from '@/domain/types'
+import { aulasAtivas, entregasDoDia, materiasCursando } from '@/domain/selectors'
+import { addDias, hoje, toISO } from '@/lib/datas'
 import { useStore } from '@/store/store'
-import { Icon } from '@/ui/Icon'
+import { Button } from '@/ui/Button'
+import { EmptyState } from '@/ui/EmptyState'
 import { Page as Pagina, PageHeader } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
-import { addDias, hoje, inicioSemana, nomeMes, toISO } from '@/lib/datas'
-import type { Preferencias } from '@/domain/types'
-import { definirPeriodo, definirVisao } from './actions'
-import { faixaSemana } from './domain'
+import { DialogoEntrega } from '@/features/entregas/DialogoEntrega'
+import { definirVisao } from './actions'
+import { Agenda, ID_HOJE, MateriasSemestre, MiniCalendario } from './Agenda'
+import { DialogoAula } from './DialogoAula'
+import { aulasDoDia, diasDaSemana, faixaSemana, numeroSemana, semanaForaDoPeriodo, semanaInicial } from './domain'
 import { Grade } from './Grade'
-import { Agenda, MateriasSemestre, MiniCalendario } from './Agenda'
-import { Mes } from './Mes'
-import { FormAula } from './FormAula'
 import './semana.css'
 
-type Periodo = 'semana' | 'mes'
-interface MesRef { ano: number; mes0: number }
-const mesDe = (iso: string): MesRef => ({ ano: Number(iso.slice(0, 4)), mes0: Number(iso.slice(5, 7)) - 1 })
-const moverMes = ({ ano, mes0 }: MesRef, n: number): MesRef => mesDe(toISO(new Date(ano, mes0 + n, 1)))
+const estreito = () => typeof matchMedia === 'function' && matchMedia('(max-width: 899px)').matches
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-/** Relógio da página: atualiza a linha "agora", "terminou" e "hoje" a cada 30 s. */
+/** Relógio da página: atualiza a linha "agora", "encerrada" e "hoje" a cada 30 s. */
 function useAgora() {
   const [agora, setAgora] = useState(() => new Date())
   useEffect(() => {
@@ -29,82 +29,78 @@ function useAgora() {
   return agora
 }
 
-function NavPeriodo({ rotulo, ant, prox, onMover, onHoje }:
-  { rotulo: string; ant: string; prox: string; onMover: (n: number) => void; onHoje: () => void }) {
-  return (
-    <div className="sem-nav">
-      <button type="button" className="btn btn--icon" aria-label={ant} title={ant} onClick={() => onMover(-1)}><Icon nome="seta-esq" /></button>
-      <span className="sem-nav-faixa" aria-live="polite">{rotulo}</span>
-      <button type="button" className="btn btn--icon" aria-label={prox} title={prox} onClick={() => onMover(1)}><Icon nome="seta-dir" /></button>
-      <button type="button" className="btn" onClick={onHoje}>Hoje</button>
-    </div>
-  )
-}
+type Aberto = { aula: string; data: string } | { novaAula: true } | { entrega: string }
 
 export default function Page() {
   const { state, update } = useStore()
   const agora = useAgora()
   const hj = toISO(agora)
-  const visao = state.prefs.semana
-  const [semana, setSemana] = useState(() => inicioSemana(hoje()))
-  const [mes, setMes] = useState(() => mesDe(hoje()))
-  const periodo = state.prefs.semanaPeriodo
-  const setPeriodo = (p: Periodo) => update(definirPeriodo(p))
-  const [formAberto, setFormAberto] = useState(false)
-  const focoRef = useRef<HTMLSelectElement>(null)
-  const botaoAulaRef = useRef<HTMLButtonElement>(null)
+  const [semana, setSemana] = useState(() => semanaInicial(hoje()))
+  // No celular abre sempre na Agenda (a grade larga vem depois, rolando só dentro da caixa).
+  const [visao, setVisao] = useState<Preferencias['semana']>(() => (estreito() ? 'agenda' : state.prefs.semana))
+  const [aberto, setAberto] = useState<Aberto | null>(null)
 
-  const irHoje = () => {
-    setSemana(inicioSemana(hoje()))
-    setMes(mesDe(hoje()))
-  }
-  const novaAula = () => {
-    // Na grade o formulário está sempre visível; na agenda ele abre (montado antes do foco).
-    if (visao === 'agenda') flushSync(() => setFormAberto(true))
-    focoRef.current?.focus()
-  }
-  const fecharForm = () => {
-    setFormAberto(false)
-    botaoAulaRef.current?.focus()
-  }
+  useEffect(() => {
+    if (estreito()) document.getElementById(ID_HOJE)?.scrollIntoView?.({ block: 'start' })
+  }, [])
 
-  const nav = periodo === 'semana'
-    ? <NavPeriodo rotulo={faixaSemana(semana)} ant="Semana anterior" prox="Próxima semana"
-        onMover={(n) => setSemana(addDias(semana, 7 * n))} onHoje={irHoje} />
-    : <NavPeriodo rotulo={nomeMes(mes.ano, mes.mes0)} ant="Mês anterior" prox="Próximo mês"
-        onMover={(n) => setMes(moverMes(mes, n))} onHoje={irHoje} />
-  const principal = periodo === 'mes'
-    ? <Mes ano={mes.ano} mes0={mes.mes0} agora={agora} />
-    : visao === 'grade' ? <Grade semana={semana} agora={agora} /> : <Agenda semana={semana} agora={agora} />
+  const cursando = materiasCursando(state)
+  const dias = diasDaSemana(semana, state)
+  const nAulas = dias.reduce((n, d) => n + aulasDoDia(state, d).length, 0)
+  const nEntregas = dias.reduce((n, d) => n + entregasDoDia(state, d).filter((e) => !e.entregue).length, 0)
+  const fora = semanaForaDoPeriodo(semana, state.semestre)
+  const trocar = (v: Preferencias['semana']) => { setVisao(v); update(definirVisao(v)) }
+  const abrirAula = (id: string, data: string) => setAberto({ aula: id, data })
+  const abrirEntrega = (id: string) => setAberto({ entrega: id })
+  const novaAula = <Button variante="primary" icone="adicionar" onClick={() => setAberto({ novaAula: true })}>Nova aula</Button>
+
+  const nav = (
+    <div className="sem-nav">
+      <Button icone="seta-esq" aria-label="Semana anterior" onClick={() => setSemana(addDias(semana, -7))} />
+      <span className="sem-nav-faixa" aria-live="polite">{faixaSemana(semana)}</span>
+      <Button icone="seta-dir" aria-label="Próxima semana" onClick={() => setSemana(addDias(semana, 7))} />
+      <Button variante="ghost" onClick={() => setSemana(semanaInicial(hoje()))}>Hoje</Button>
+      {fora && <p className="sem-fora">Fora do período do semestre</p>}
+    </div>
+  )
+
+  let corpo
+  if (cursando.length === 0) {
+    corpo = <EmptyState frase="Escolha as matérias do semestre" detalhe="A semana mostra as aulas e entregas das matérias que você está cursando."
+      acao={<a className="btn btn--primary" href="#/curso">Escolher matérias</a>} />
+  } else if (visao === 'grade') {
+    corpo = (
+      <>
+        {aulasAtivas(state).length === 0 && <EmptyState frase="Nenhuma aula cadastrada" detalhe="Cadastre as aulas do semestre para ver onde e quando elas acontecem." acao={novaAula} />}
+        <Grade semana={semana} agora={agora} onAula={abrirAula} onEntrega={abrirEntrega} />
+      </>
+    )
+  } else {
+    corpo = (
+      <div className="sem-ag-layout">
+        {nAulas + dias.reduce((n, d) => n + entregasDoDia(state, d).length, 0) === 0
+          ? <EmptyState frase="Nada nesta semana" detalhe={`Sem aulas nem entregas entre ${faixaSemana(semana)}.`} acao={novaAula} />
+          : <Agenda semana={semana} agora={agora} onAula={abrirAula} onEntrega={abrirEntrega} />}
+        <aside className="sem-lateral" aria-label="Calendário e matérias">
+          <MiniCalendario key={semana} semana={semana} hoje={hj} onIr={setSemana} />
+          <MateriasSemestre />
+        </aside>
+      </div>
+    )
+  }
 
   return (
     <Pagina className="sem">
-      <PageHeader olho={`${state.semestre.rotulo} · ${periodo === 'mes' ? 'mês' : 'semana'}`} titulo="Grade da semana"
-        visoes={<>
-          <Segmented<Preferencias['semana']> rotulo="Formato" valor={visao} onChange={(v) => update(definirVisao(v))}
-            opcoes={[{ valor: 'grade', rotulo: 'Grade' }, { valor: 'agenda', rotulo: 'Agenda' }]} />
-          <Segmented<Periodo> rotulo="Visualização" valor={periodo} onChange={setPeriodo}
-            opcoes={[{ valor: 'semana', rotulo: 'Semana' }, { valor: 'mes', rotulo: 'Mês' }]} />
-        </>}
-        acao={<button ref={botaoAulaRef} type="button" className="btn btn--primary" onClick={novaAula}>+ Aula</button>}
-        barra={visao === 'grade' ? nav : undefined} />
-      {visao === 'grade' ? (
-        <div key="grade" className="row anim-visao">
-          <div className="sem-principal">{principal}</div>
-          <div className="sem-lateral"><FormAula focoRef={focoRef} /></div>
-        </div>
-      ) : (
-        <div key="agenda" className="row anim-visao">
-          <div className="sem-lateral">
-            {formAberto && <FormAula focoRef={focoRef} onFechar={fecharForm} />}
-            {periodo === 'semana' && (
-              <MiniCalendario ano={mes.ano} mes0={mes.mes0} hoje={hj} onMover={(n) => setMes(moverMes(mes, n))} />
-            )}
-            <MateriasSemestre />
-          </div>
-          <div className="sem-coluna">{nav}{principal}</div>
-        </div>
-      )}
+      <PageHeader olho={`${state.semestre.rotulo} · semana ${numeroSemana(semana)}`} titulo="Semana"
+        contexto={cursando.length > 0 ? `${plural(nAulas, 'aula', 'aulas')} · ${plural(nEntregas, 'entrega pendente', 'entregas pendentes')}` : undefined}
+        visoes={<Segmented<Preferencias['semana']> rotulo="Visão" valor={visao} onChange={trocar}
+          opcoes={[{ valor: 'grade', rotulo: 'Grade' }, { valor: 'agenda', rotulo: 'Agenda' }]} />}
+        acao={cursando.length > 0 && novaAula}
+        barra={cursando.length > 0 && nav} />
+      <div key={visao} className="anim-visao">{corpo}</div>
+      {aberto && 'aula' in aberto && <DialogoAula key={aberto.aula} id={aberto.aula} data={aberto.data} onFechar={() => setAberto(null)} />}
+      {aberto && 'novaAula' in aberto && <DialogoAula onFechar={() => setAberto(null)} />}
+      {aberto && 'entrega' in aberto && <DialogoEntrega key={aberto.entrega} id={aberto.entrega} onFechar={() => setAberto(null)} />}
     </Pagina>
   )
 }

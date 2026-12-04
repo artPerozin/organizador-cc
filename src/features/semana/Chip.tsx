@@ -1,15 +1,20 @@
-import type { Entrega, TipoEntrega } from '@/domain/types'
-import { Pill, type Tom } from '@/ui/Pill'
-import { estadoEntrega, rotuloEntrega } from './domain'
+import type { Entrega } from '@/domain/types'
+import { siglaMateria } from '@/domain/selectors'
+import { useStore } from '@/store/store'
+import { corDaMateria, MateriaDot } from '@/ui/MateriaDot'
+import { estadoDe, textoRelativo } from '@/features/entregas/domain'
+import { GlifoEstado } from '@/features/entregas/GlifoEstado'
 
-export const TOM: Record<'Aula' | TipoEntrega, Tom> = { Aula: 'aula', Lista: 'lista', Trabalho: 'trabalho', Prova: 'prova', Estudo: 'aula' }
-
-/** Chip "Lista 6 · EDA II" (topo do dia na grade e células do mês). Atrasada = anel vermelho; entregue = riscado. */
-export function ChipEntrega({ e, hoje }: { e: Entrega; hoje: string }) {
-  const est = estadoEntrega(e, hoje)
+/** Chip "Lista 6 · EDA II" no topo do dia da grade. Abre a entrega; o nome acessível traz tipo, estado e hora. */
+export function ChipEntrega({ e, hoje, onAbrir }: { e: Entrega; hoje: string; onAbrir: (id: string) => void }) {
+  const { state } = useStore()
+  const est = estadoDe(e, hoje)
+  const texto = `${e.titulo} · ${siglaMateria(state, e.materiaId)}`
+  const nome = [texto, e.tipo, est !== 'pendente' && textoRelativo(e, hoje), e.hora || 'fim do dia'].filter(Boolean).join(', ')
   return (
-    <span className={`sem-chip sem-chip--${est}`}>
-      <Pill tom={TOM[e.tipo]}>{rotuloEntrega(e)}{est !== 'pendente' && <span className="sr-only"> ({est})</span>}</Pill>
-    </span>
+    <button type="button" className={`sem-chip sem-chip--${est}`} aria-label={nome} onClick={() => onAbrir(e.id)}>
+      <MateriaDot cor={corDaMateria(state, e.materiaId)} /><GlifoEstado estado={est} />
+      <span className="sem-chip-texto">{texto}</span>
+    </button>
   )
 }

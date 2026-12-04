@@ -8,6 +8,7 @@ export const adicionarAula = (dados: Omit<Aula, 'id'>, id: string = novoId()) =>
 export const removerAula = (id: string) => (s: AppState): AppState =>
   ({ ...s, aulas: s.aulas.filter((a) => a.id !== id) })
 
+/** Período/rótulo do semestre (a tela fica em Ajustes; mantido aqui para reuso). */
 export const definirSemestre = (p: Partial<Omit<Semestre, 'id'>>) => (s: AppState): AppState =>
   ({ ...s, semestre: { ...s.semestre, ...p } })
 
@@ -16,6 +17,3 @@ export const definirVisao = (semana: Preferencias['semana']) => (s: AppState): A
 
 export const editarAula = (id: string, dados: Omit<Aula, 'id'>) => (s: AppState): AppState =>
   ({ ...s, aulas: s.aulas.map((a) => (a.id === id ? { ...dados, id } : a)) })
-
-export const definirPeriodo = (semanaPeriodo: Preferencias['semanaPeriodo']) => (s: AppState): AppState =>
-  ({ ...s, prefs: { ...s.prefs, semanaPeriodo } })
