@@ -54,9 +54,10 @@ const Ctx = createContext<{ state: AppState; update: Update } | null>(null)
 
 /** `initial` (testes e nuvem) ou, sem ele, o que estiver neste navegador.
  *  `chave` = id da conta (separa os dados por usuário). `onSave` recebe o documento (sem prefs) a cada mudança real de dados:
- *  nunca na montagem, nunca por troca de preferência. */
-export function StoreProvider({ children, initial, chave, onSave }:
-  { children: ReactNode; initial?: AppState; chave?: string; onSave?: (doc: Documento) => void }) {
+ *  nunca na montagem, nunca por troca de preferência. `somenteLeitura`: origem não confiável (nuvem ilegível),
+ *  então mudanças ficam só na memória — nem cópia local nem `onSave`. */
+export function StoreProvider({ children, initial, chave, onSave, somenteLeitura }:
+  { children: ReactNode; initial?: AppState; chave?: string; onSave?: (doc: Documento) => void; somenteLeitura?: boolean }) {
   const [inicio] = useState<Leitura>(() => (initial ? { estado: comPrefsLocais(initial), futuro: false, ilegivel: null } : lerLocal(chave)))
   const [state, setState] = useState(inicio.estado)
   const [futuro, setFuturo] = useState(inicio.futuro) // dados de versão mais nova: não sobrescrever
@@ -71,13 +72,13 @@ export function StoreProvider({ children, initial, chave, onSave }:
     anterior.current = state
     if (antes === state) return // montagem: nada mudou, nada a gravar
     if (state.prefs !== antes.prefs) gravar(CHAVE_PREFS, JSON.stringify(state.prefs))
-    if (futuro || !mudouDados(antes, state) || (externo.current && !mudouDados(externo.current, state))) return
+    if (futuro || somenteLeitura || !mudouDados(antes, state) || (externo.current && !mudouDados(externo.current, state))) return
     const k = chaveDados(chave)
     const doc = semPrefs(state)
     if (ilegivel.current !== null) { gravar(`${k}:ilegivel`, ilegivel.current); ilegivel.current = null } // guarda o original antes de sobrescrever
     gravar(k, JSON.stringify(doc))
     onSave?.(doc)
-  }, [state, chave, onSave, futuro])
+  }, [state, chave, onSave, futuro, somenteLeitura])
 
   // Outra aba gravou: reflete aqui (dados só no modo local; no modo nuvem quem sincroniza é a nuvem).
   useEffect(() => {

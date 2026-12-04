@@ -83,6 +83,15 @@ describe('store: gravação', () => {
     expect(salvo('organizador-cc:u1').semestre.rotulo).toBe('2027/1')
   })
 
+  it('somenteLeitura: mudança fica só na memória (sem cópia local, sem onSave)', async () => {
+    const onSave = vi.fn()
+    render(<StoreProvider initial={criarEstadoExemplo()} chave="u1" onSave={onSave} somenteLeitura><Probe /></StoreProvider>)
+    await act(async () => screen.getByRole('button', { name: '2026/2' }).click())
+    expect(screen.getByRole('button', { name: '2027/1' })).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    expect(localStorage.getItem('organizador-cc:u1')).toBeNull()
+  })
+
   it('trocar preferência grava só a chave de prefs e não chama onSave', async () => {
     const onSave = vi.fn()
     render(<StoreProvider initial={criarEstadoExemplo()} onSave={onSave}><Probe /></StoreProvider>)
