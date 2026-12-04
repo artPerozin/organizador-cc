@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useStore } from '@/store/store'
 import { useAuth } from '@/auth/AuthProvider'
+import { IndicadorSync } from '@/auth/IndicadorSync'
 import { Dialog } from '@/ui/Dialog'
 import { Icon, type NomeIcone } from '@/ui/Icon'
 
@@ -73,6 +74,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="nav-rodape">
           <span className="t-eyebrow nav-semestre"><span className="sr-only">Semestre </span>{state.semestre.rotulo}</span>
           {configurado && user && <span className="nav-user" title={user.email}>{user.email}</span>}
+          <IndicadorSync className="t-eyebrow nav-sync" />
           {link(AJUSTES)}
           {tema('nav-link')}
           {configurado && user && (

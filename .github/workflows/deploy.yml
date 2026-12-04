@@ -2,19 +2,30 @@ name: deploy
 on:
   push: { branches: [main] }
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: true }
+permissions: {}
+concurrency: { group: pages, cancel-in-progress: false } # nunca interromper uma publicação no meio
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions: { contents: read }
     steps:
+      - name: Exige o login configurado (ou PUBLICAR_MODO_LOCAL=true, explícito)
+        if: vars.PUBLICAR_MODO_LOCAL != 'true'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Defina VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY em Settings > Secrets and variables > Actions > Variables. Sem elas o site sairia em modo local (sem login). Para publicar assim de propósito, crie a variável PUBLICAR_MODO_LOCAL=true."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run check
       - run: npm run build
-        env:
+        env: # só no build: os testes rodam no modo local
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
@@ -22,6 +33,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - id: d

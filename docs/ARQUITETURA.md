@@ -1,7 +1,7 @@
 # Arquitetura
 
 ## Decisão e justificativa
-SPA **Vite + React 19 + TypeScript estrito**, sem backend, estado em Context + atualizadores puros, persistência em `localStorage`, CSS simples com tokens.
+SPA **Vite + React 19 + TypeScript estrito**, sem backend próprio, estado em Context + atualizadores puros, persistência em `localStorage` e, com login configurado, num registro JSON por conta no Supabase (ver "Sincronização"), CSS simples com tokens.
 
 | Requisito do artefato | Consequência |
 |---|---|
@@ -15,6 +15,7 @@ SPA **Vite + React 19 + TypeScript estrito**, sem backend, estado em Context + a
 ```
 src/
   app/        App, Shell (nav), ErrorBoundary — só orquestrador
+  auth/       login, conta e sincronização com o Supabase (sync.ts puro, EstadoNuvem, AuthProvider)
   domain/     types.ts (contrato), selectors.ts, notas.ts (cálculo de média), semestres.ts — só orquestrador
   data/       curriculo.ts, seed.ts (criarEstadoVazio; criarEstadoExemplo só p/ testes) — só orquestrador
   store/      StoreProvider/useStore (localStorage), migracao.ts (carregarDoc) — só orquestrador
@@ -40,8 +41,17 @@ Precisa mudar contrato/shared? Escreva em `docs/coordination/requests-<frente>.m
 - **Modelo "semestre atual + histórico congelado"** (`AppState.v = 2`): o semestre atual vive em `semestre`/`aulas`/`entregas`/`notas`/`disciplinas`; `encerrarSemestre` move o que é das matérias cursando para `historico[]` (`SemestreEncerrado` com `cursadas`, `aulas`, `entregas`) e `reabrirUltimoSemestre` desfaz exatamente (só com o semestre atual vazio). Médias e créditos do histórico: `mediaPonderada`, `creditosPorSemestre`, `historicoDaMateria`.
 - **Carga única para tudo que vem de fora** (localStorage, nuvem, backup): `carregarDoc(raw)` em `store/migracao.ts` → `{ok:true, estado, migrou}` ou `{ok:false, motivo:'futuro'|'invalido'}`. Leitores escritos à mão por entidade; item inválido vai para `_quarentena` (nunca é descartado em silêncio); campo ausente = vazio, nunca dado de exemplo. v1 → v2 é aditivo e determinístico (mesmos ids).
 - **Chaves locais:** dados em `organizador-cc` (modo local) / `organizador-cc:<uid>` (conta); a chave antiga `organizador-cc:v1[:<uid>]` é lida uma vez se a nova não existir e **nunca apagada**; prefs (tema/visões) em `organizador-cc:prefs`, por aparelho. Dado local ilegível é copiado para `<chave>:ilegivel` antes da primeira gravação; dado de versão futura deixa o app em somente-leitura (aviso na tela).
-- **StoreProvider:** não grava na montagem; grava só quando algo muda; `onSave(doc: Documento)` (= estado sem `prefs`) só dispara para mudança de dados, nunca de prefs; no modo local escuta o evento `storage` (outra aba).
+- **StoreProvider:** não grava na montagem; grava só quando algo muda; `onSave(doc: Documento)` (= estado sem `prefs`) só dispara para mudança de dados, nunca de prefs; no modo local escuta o evento `storage` (outra aba). `somenteLeitura`: mudanças ficam só na memória (nem cópia local, nem `onSave`).
 - **Falha de tela:** `ErrorBoundary` oferece "Baixar meus dados (JSON)" (`exportarBackup`) e "Recarregar".
+
+## Sincronização (modo com conta) — `src/auth/`
+- **Onde está cada coisa:** `sync.ts` tem as decisões puras (`decidirAbertura`, `classificarErro`, `mesmosDados`) e o que fica no navegador por conta (cópia `organizador-cc:<uid>`, marca `organizador-cc:<uid>:sync = {revBase, pendente}`). Os efeitos ficam em `EstadoNuvem.tsx`: o "motor" (fora do React) lê, envia, trata conflito e reage a `visibilitychange`, `pagehide` e `online`. O `AuthProvider.tsx` cuida da conta (sair, recuperar senha, apagar dados). O SQL está em `supabase/migrations/` (ordem e implantação em `docs/LOGIN.md`).
+- **Concorrência otimista:** a linha tem `rev`. O app guarda a `rev` lida. Conta nova: `insert` com `rev 1` (se a linha já existir, 23505 vira conflito). Depois: `update … set rev = base+1 where user_id = uid and rev = base`. Zero linhas atualizadas = outro aparelho gravou antes = conflito. Isso funciona só com a migração 002; a 003 repete a regra no servidor (40001) para barrar clientes antigos e recusa versão de formato menor (22023 ⇒ somente leitura).
+- **Só grava de origem confiável:** erro, demora > 10 s, documento inválido ou de versão futura ⇒ **somente leitura** (aviso + *Tentar de novo*/*Recarregar*). A linha só é criada quando o `select` respondeu com sucesso e com zero linhas.
+- **Pendência:** `onSave` → marca `pendente: true` (junto com a cópia local, no mesmo efeito) → envio depois de 800 ms → a marca só é limpa quando a nuvem confirma. Um envio em voo por vez; o que chegar durante o envio sai em seguida, sempre o estado mais recente.
+- **Ao abrir:** sem pendência, vale a nuvem. Pendência sobre a mesma `rev`, vale a cópia local (e é enviada). Pendência sobre `rev` diferente, **conflito**, exceto quando os dados são iguais. A escolha é entre nuvem e este aparelho, e o lado descartado é baixado em JSON antes. Nada é descartado sem escolha.
+- **Casca:** `useSync()` devolve `{ status: 'salvo'|'salvando'|'pendente'|'somente-leitura'|'conflito', aviso, tentarDeNovo }` (ou `null` no modo local). `<IndicadorSync className=…/>` é o indicador pronto (sem CSS próprio; usa `data-status`). Os avisos de somente leitura, pendência e conflito são mostrados pelo próprio `EstadoNuvem`, acima do app.
+- **Conta:** `useAuth()` expõe `sair()` (envia o pendente; pergunta se sobrou algo; `signOut({scope:'local'})`; limpa a cópia da conta, não as prefs), `recuperarSenha(email)`, `definirNovaSenha(senha)` (com `recuperandoSenha` vindo do evento `PASSWORD_RECOVERY`), `reenviarConfirmacao(email)` e `apagarMeusDados()`.
 
 ## Qualidade
 `npm run check` = typecheck + eslint + vitest. CI roda check + build. Domínio ≥ 90 % das regras do `REQUISITOS.md` com teste; UI: 1 teste de fluxo por visão.
