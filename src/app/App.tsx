@@ -7,7 +7,7 @@ import { Login, NovaSenha } from '@/auth/Login'
 import { Shell } from './Shell'
 import { ErrorBoundary } from './ErrorBoundary'
 import Hoje from '@/features/hoje'
-import Mapa from '@/features/mapa'
+import Curso from '@/features/curso'
 import Semana from '@/features/semana'
 import Entregas from '@/features/entregas'
 import Notas from '@/features/notas'
@@ -25,7 +25,7 @@ function Rotas() {
           <Route path="/notas" element={<Notas />} />
           <Route path="/disciplinas" element={<Disciplinas />} />
           <Route path="/disciplinas/:id" element={<Disciplinas />} />
-          <Route path="/curso" element={<Mapa />} />
+          <Route path="/curso" element={<Curso />} />
           <Route path="/ajustes" element={<Ajustes />} />
           <Route path="/mapa" element={<Navigate to="/curso" replace />} />
           <Route path="*" element={<Navigate to="/hoje" replace />} />

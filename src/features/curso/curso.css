@@ -1,0 +1,85 @@
+/* Tela Curso (abas Mapa | Histórico) — prefixo curso-, só tokens. O Mapa tem o próprio mapa.css. */
+
+/* Abas no cabeçalho: visual do Segmented, semântica de tabs */
+.curso-abas button { min-width: 96px }
+.curso-abas button[aria-selected=true] { background: var(--brand); color: var(--on-brand); box-shadow: var(--sh-1) }
+
+/* Histórico */
+.curso-hist { display: flex; flex-direction: column; gap: var(--s-6); max-width: 920px } /* tabela estreita: nota perto do nome */
+.curso-numeros { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-5) var(--s-7); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line) }
+.curso-num { display: flex; flex-direction: column; align-items: flex-start }
+.curso-num-val { display: flex; align-items: baseline; gap: var(--s-2); color: var(--ink) }
+.curso-num-de { font: var(--t-h2); color: var(--ink-2) }
+.curso-num-rot { margin-top: var(--s-1); font: var(--t-small); color: var(--ink-2) }
+.curso-num .mapa-chave { margin-top: var(--s-1) }
+
+.curso-sem { display: flex; flex-direction: column; gap: var(--s-2) }
+.curso-sem-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4) }
+.curso-sem-tit { color: var(--brand-ink) }
+.curso-sem-cab .btn { margin-right: calc(-1 * var(--s-3)) }
+
+.curso-tab { width: 100%; border-collapse: collapse; font: var(--t-body) }
+.curso-tab th, .curso-tab td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle }
+.curso-tab thead th { padding-top: 0; font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3) }
+.curso-tab tbody th { padding-left: 0; font-weight: 400 }
+.curso-tab thead th:first-child { padding-left: 0 }
+.curso-tab .curso-col-num { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums }
+.curso-tab td:last-child { width: 1%; white-space: nowrap }
+.curso-abrir {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--ink); font: var(--t-body); text-align: left;
+}
+.curso-abrir strong { font-family: var(--font-display); font-weight: 600 }
+.curso-cred-m { display: none; color: var(--ink-3); font: var(--t-small) }
+.curso-nome { color: var(--ink-2) }
+.curso-abrir-seta { flex: none; color: var(--ink-3); transition: transform var(--d-1) var(--ease) }
+.curso-abrir[aria-expanded=true] .curso-abrir-seta { transform: rotate(90deg) }
+.curso-abrir:hover .curso-nome { color: var(--ink) }
+.curso-linha--aberta th, .curso-linha--aberta td { border-bottom-color: transparent }
+.curso-det td { padding: 0 0 var(--s-4) calc(16px + var(--s-2)) }
+
+.curso-ficha { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); animation: entra-item var(--d-2) var(--ease) backwards }
+.curso-ficha h3 { margin-bottom: var(--s-2); color: var(--ink-3) }
+.curso-avals { display: grid; grid-template-columns: auto auto auto; gap: var(--s-1) var(--s-5); margin: 0; padding: 0; list-style: none; font: var(--t-small); color: var(--ink-2) }
+.curso-avals li { display: contents }
+.curso-avals li > :not(:first-child) { text-align: right }
+.curso-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-4); margin: 0; font: var(--t-small) }
+.curso-dl dt { color: var(--ink-3) }
+.curso-dl dd { margin: 0; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); color: var(--ink); overflow-wrap: anywhere }
+.curso-dl a { color: var(--brand-ink); text-decoration: underline; text-underline-offset: .18em }
+.curso-anot { white-space: pre-wrap }
+.curso-nota { font: var(--t-small); color: var(--ink-2) }
+
+.curso-recolhido { display: flex; flex-direction: column; gap: var(--s-4) }
+.curso-recolhido > summary {
+  display: flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; list-style: none;
+  font: var(--t-body); font-weight: 600; color: var(--ink-2);
+}
+.curso-recolhido > summary::-webkit-details-marker { display: none }
+.curso-recolhido > summary::before {
+  content: ''; flex: none; width: 8px; height: 8px; margin: 0 4px; border: solid var(--ink-3); border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); transition: transform var(--d-1) var(--ease);
+}
+.curso-recolhido[open] > summary::before { transform: rotate(45deg) }
+.curso-recolhido > summary:hover { color: var(--ink) }
+.curso-recolhido[open] { padding-bottom: var(--s-2) }
+.curso-recolhido > :not(summary) { margin-top: var(--s-3) }
+.curso-antes { columns: 2 280px; column-gap: var(--s-6); margin: 0; padding: 0; list-style: none; font: var(--t-small) }
+.curso-antes li { display: flex; gap: var(--s-2); break-inside: avoid; padding: var(--s-1) 0; border-bottom: 1px solid var(--line); color: var(--ink-2) }
+.curso-antes strong { min-width: 52px; color: var(--ink); font-family: var(--font-display); font-weight: 600 }
+.curso-antes .num { margin-left: auto; color: var(--ink-3) }
+
+@media (max-width: 899px) {
+  .curso-numeros { gap: var(--s-4) var(--s-6) }
+  /* créditos vão para baixo do nome; "Nota final" quebra em duas linhas: a tabela cabe em 375 px */
+  .curso-col-cred { display: none }
+  .curso-cred-m { display: inline }
+  .curso-nome { display: block; margin-top: 2px; font: var(--t-small) }
+  .curso-abrir > span { display: block }
+  .curso-tab thead th { white-space: normal }
+  .curso-abrir { align-items: flex-start; padding: var(--s-2) 0 }
+  .curso-abrir-seta { margin-top: 3px }
+  .curso-sem-cab { flex-wrap: nowrap }
+  .curso-tab th, .curso-tab td { padding-inline: var(--s-2) }
+  .curso-det td { padding-left: 0 }
+}

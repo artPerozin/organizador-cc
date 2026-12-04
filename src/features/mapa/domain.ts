@@ -1,17 +1,21 @@
-import type { AppState, Materia } from '@/domain/types'
+import type { AppState, Materia, StatusMateria } from '@/domain/types'
 import { CURRICULO } from '@/data/curriculo'
-import { materia } from '@/domain/selectors'
+import { dadosDaMateria, materia, siglaMateria } from '@/domain/selectors'
+import type { NomeIcone } from '@/ui/Icon'
 
 // Lógica pura do Mapa, fiel a `computeAll`, destaques e trilha dos artboards Mapa·A e Mapa·B.
 
 export type Estado = 'done' | 'doing' | 'avail' | 'blocked'
 export const ESTADOS: Estado[] = ['done', 'doing', 'avail', 'blocked']
-export const LOOK: Record<Estado, { rotulo: string; glifo: string }> = {
-  done: { rotulo: 'Cursei', glifo: '✓' },
-  doing: { rotulo: 'Cursando', glifo: '◐' },
-  avail: { rotulo: 'Pode cursar', glifo: '○' },
-  blocked: { rotulo: 'Ainda não pode', glifo: '✕' },
+// Glifo em SVG (ui/Icon): o caractere ◐ ficava ilegível na fonte do sistema.
+export const LOOK: Record<Estado, { rotulo: string; glifo: NomeIcone }> = {
+  done: { rotulo: 'Cursei', glifo: 'check' },
+  doing: { rotulo: 'Cursando', glifo: 'meio' },
+  avail: { rotulo: 'Pode cursar', glifo: 'circulo' },
+  blocked: { rotulo: 'Ainda não pode', glifo: 'fechar' },
 }
+export const ROTULO_MARCA: Record<StatusMateria, string> = { done: 'Cursei', doing: 'Cursando', none: 'Não cursei' }
+export const MOTIVO_OPTATIVA = 'Escolha qual optativa vai fazer'
 export const FASES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 const porId = (id: string) => materia(id) as Materia
@@ -39,7 +43,7 @@ export function calcular(status: AppState['status']): Calculo {
       const why: string[] = []
       if (falta.length) why.push('Falta: ' + falta.map((p) => porId(p).sigla).join(', '))
       if (c.minCreditos && creditos < c.minCreditos) why.push(`Precisa de ${c.minCreditos} créditos (você tem ${creditos})`)
-      if (c.optativa) why.push('Escolha qual optativa vai fazer')
+      if (c.optativa) why.push(MOTIVO_OPTATIVA)
       estado[c.id] = why.length ? 'blocked' : 'avail'
       if (why.length) motivo[c.id] = why.join(' · ')
     }
@@ -103,8 +107,11 @@ export const LANES: { rotulo: string; linhas: string[][] }[] = [
   { rotulo: 'Software e pesquisa', linhas: [['TGS', 'AMS', 'MEP', 'SOFT', 'IHU', 'TCC1', 'TCC2'], ['EMI'], ['ETI']] },
   { rotulo: 'Extensão e optativas', linhas: [['UCE1', 'UCE2', 'UCE3', 'UCE4', 'UCE5', 'OP1', 'OP4'], ['OP2', 'OP5'], ['OP3', 'ATC']] },
 ]
+/** Rótulo da faixa de cada matéria (nome acessível dos nós: a posição área × fase não fica só no visual). */
+export const FAIXA_DE: Record<string, string> = Object.fromEntries(LANES.flatMap((l) => l.linhas.flat().map((id) => [id, l.rotulo])))
 // W e H também estão em .mapa-no (mapa.css).
-export const GEO = { LABEL: 140, COLW: 104, W: 88, H: 40, ROWH: 46, HEAD: 34, PADT: 12, PADB: 8 }
+// Cabe em 1280 px (largura 938); H = 44: alvo de toque.
+export const GEO = { LABEL: 120, COLW: 90, W: 78, H: 44, ROWH: 52, HEAD: 34, PADT: 12, PADB: 8 }
 
 export interface Pos { l: number; t: number }
 function montarLayout() {
@@ -129,4 +136,75 @@ export function tracado(a: Pos, b: Pos): { d: string; seta: string } {
   const sx = a.l + GEO.W, sy = a.t + GEO.H / 2, tx = b.l, ty = b.t + GEO.H / 2, cx = tx - 9
   const d = Math.abs(sy - ty) < 2 ? `M${sx} ${sy}H${tx - 6}` : `M${sx} ${sy}H${cx}V${ty}H${tx - 6}`
   return { d, seta: `${tx - 7},${ty - 5} ${tx},${ty} ${tx - 7},${ty + 5}` }
+}
+
+// ---- Simulação (M4): "o que eu libero se passar no que estou cursando?" ----
+/** Status com as matérias "cursando" tratadas como "cursei". Não altera nada: só para recalcular. */
+export const simularAprovacao = (status: AppState['status']): AppState['status'] =>
+  Object.fromEntries(Object.entries(status).map(([id, st]) => [id, st === 'doing' ? 'done' : st]))
+
+/** Matérias que estão "ainda não pode" de verdade e passam a "pode cursar" na simulação. */
+export const liberadasPelaSimulacao = (real: Calculo, sim: Calculo) =>
+  CURRICULO.filter((c) => real.estado[c.id] === 'blocked' && sim.estado[c.id] === 'avail').map((c) => c.id)
+
+// ---- Marcar: avisos antes de mudar (M1, M2, M3) ----
+const lista = (xs: string[]) => new Intl.ListFormat('pt-BR').format(xs)
+const qtd = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+
+/** "2 aulas, 2 entregas e 4 avaliações" (omite o que for zero). */
+export const textoDados = ({ aulas, entregas, avaliacoes }: ReturnType<typeof dadosDaMateria>) =>
+  lista([aulas && qtd(aulas, 'aula', 'aulas'), entregas && qtd(entregas, 'entrega', 'entregas'),
+    avaliacoes && qtd(avaliacoes, 'avaliação', 'avaliações')].filter((x): x is string => !!x))
+
+export interface Aviso { titulo: string; texto: string; botao: string }
+
+/** Pergunta a fazer antes de marcar `id` como `st`; null = marca direto.
+ *  Sair de "Cursando" com dados no semestre: conta aulas, entregas e avaliações (M1) e lembra do encerramento (M2).
+ *  "Cursando" numa matéria que ainda não pode: aviso brando com o motivo, deixa prosseguir (M3). */
+export function avisoAoMarcar(s: AppState, id: string, st: StatusMateria): Aviso | null {
+  const atual = s.status[id] ?? 'none'
+  if (atual === st) return null
+  const sigla = siglaMateria(s, id)
+  if (atual === 'doing') {
+    const dados = dadosDaMateria(s, id)
+    if (!dados.aulas && !dados.entregas && !dados.avaliacoes) return null
+    const temNotas = (s.notas[id] ?? []).some((a) => a.nota !== null)
+    return {
+      titulo: `Tirar ${sigla} de "Cursando"?`,
+      texto: (dados.aulas + dados.entregas + dados.avaliacoes === 1
+        ? `${textoDados(dados)} sai de Semana, Entregas e Notas. Fica guardada e volta se você marcar Cursando de novo.`
+        : `${textoDados(dados)} saem de Semana, Entregas e Notas. Ficam guardadas e voltam se você marcar Cursando de novo.`)
+        + (temNotas ? ` Para guardar as notas no histórico, encerre o semestre em Ajustes com ${sigla} ainda em Cursando.` : ''),
+      botao: st === 'done' ? 'Marcar como Cursei' : 'Tirar de Cursando',
+    }
+  }
+  const motivo = calcular(s.status).motivo[id]?.split(' · ').filter((m) => m !== MOTIVO_OPTATIVA).join(' · ')
+  if (st === 'doing' && motivo) {
+    return { titulo: `${sigla} ainda não pode ser cursada`, texto: `${motivo}. Se você já conseguiu a matrícula, pode marcar mesmo assim.`, botao: 'Marcar mesmo assim' }
+  }
+  return null
+}
+
+// ---- Teclado (C8): setas dentro da grade (roving tabindex) ----
+export interface Ponto { x: number; y: number }
+/** Posição lógica de cada cartão na visão por fase: coluna = fase, linha = ordem na fase. */
+export const POS_FASE: Record<string, Ponto> = Object.fromEntries(
+  FASES.flatMap((f) => CURRICULO.filter((c) => c.fase === f).map((c, i) => [c.id, { x: f, y: i }])))
+export const POS_AREA: Record<string, Ponto> = Object.fromEntries(Object.entries(LAYOUT.pos).map(([id, p]) => [id, { x: p.l, y: p.t }]))
+
+const DIRECAO: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }
+/** Vizinho na direção da seta. ←/→: coluna mais próxima, depois a linha mais próxima. ↑/↓: só na mesma coluna.
+ *  null = tecla que não é seta ou nada naquela direção. */
+export function vizinho(pos: Record<string, Ponto>, id: string, tecla: string): string | null {
+  const d = DIRECAO[tecla], a = pos[id]
+  if (!d || !a) return null
+  const horizontal = d[1] === 0
+  let melhor: string | null = null, frenteMin = Infinity, ladoMin = Infinity
+  for (const [outro, b] of Object.entries(pos)) {
+    const frente = horizontal ? (b.x - a.x) * d[0] : (b.y - a.y) * d[1]
+    const lado = Math.abs(horizontal ? b.y - a.y : b.x - a.x)
+    if (frente <= 0 || (!horizontal && lado > 0)) continue
+    if (frente < frenteMin || (frente === frenteMin && lado < ladoMin)) { melhor = outro; frenteMin = frente; ladoMin = lado }
+  }
+  return melhor
 }
