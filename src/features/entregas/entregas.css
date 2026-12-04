@@ -116,6 +116,7 @@
 @media (max-width: 899px) {
   .ent-quadro { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4) var(--s-2); scroll-padding: 0 var(--s-4) }
   .ent-col { scroll-snap-align: start }
+  .ent-cal { margin: 0 calc(-1 * var(--s-4)); border-inline: 0; border-radius: 0 }
   .ent-materia { margin-left: 0 }
   .ent-legenda { margin-left: 0 }
 }
