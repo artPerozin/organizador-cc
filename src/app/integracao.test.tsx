@@ -13,14 +13,14 @@ describe('integração entre módulos', () => {
     await u.click(screen.getByRole('link', { name: 'Notas' }))
     expect(screen.queryByRole('tab', { name: 'TEG' })).toBeNull()
 
-    await u.click(screen.getByRole('link', { name: 'Mapa de matérias' }))
+    await u.click(screen.getByRole('link', { name: 'Curso' }))
     // TEG vem selecionada por padrão
     await u.click(screen.getByRole('button', { name: 'Cursando' }))
 
     await u.click(screen.getByRole('link', { name: 'Notas' }))
     expect(screen.getByRole('tab', { name: 'TEG' })).toBeInTheDocument()
 
-    await u.click(screen.getByRole('link', { name: 'Entregas e provas' }))
+    await u.click(screen.getByRole('link', { name: 'Entregas' }))
     expect(within(screen.getByRole('combobox', { name: 'Filtrar por matéria' })).getByRole('option', { name: /TEG/ })).toBeInTheDocument()
 
     unmount() // recarregar: o estado vem do localStorage

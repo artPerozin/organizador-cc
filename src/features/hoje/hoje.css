@@ -1,0 +1,4 @@
+/* Tela Hoje — prefixo hoje-. Só tokens. */
+.hoje-heroi { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-7) var(--s-6) var(--s-6); box-shadow: var(--sh-2) }
+.hoje-heroi h1 { color: var(--on-brand) }
+@media (max-width: 899px) { .hoje-heroi { padding: var(--s-6) var(--s-5) var(--s-5); border-radius: var(--r-lg) } }

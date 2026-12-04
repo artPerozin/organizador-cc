@@ -64,7 +64,7 @@ describe('conta na nuvem', () => {
     expect(document.documentElement.dataset.theme).toBe('dark') // veio da conta
     expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
 
-    await u.click(screen.getByRole('button', { name: 'Ativar modo claro' }))
+    await u.click(screen.getByRole('button', { name: 'Tema escuro' }))
     await waitFor(() => expect(h.state.upserts.length).toBeGreaterThan(0), { timeout: 3000 })
     const row = h.state.upserts.at(-1) as { user_id: string; estado: { prefs: { tema: string }; semestre: { rotulo: string } } }
     expect(row.user_id).toBe('u1')
