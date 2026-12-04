@@ -37,8 +37,7 @@ export default function Mapa() {
     if (aviso && !(await feedback.confirmar(aviso.titulo, aviso.texto, aviso.botao))) return
     const id = selId
     update(marcar(id, st))
-    // shortcut: src/auth/auth.test.tsx (fora da frente) mocka @/ui/feedback sem `toast` e edita pelo Mapa; tirar o `in` quando o mock ganhar `toast` (requests-curso.md).
-    if ('toast' in feedback) feedback.toast(`${siglaMateria(state, id)} marcada como ${ROTULO_MARCA[st]}`, { acao: { rotulo: 'Desfazer', aoClicar: () => update(marcar(id, antes)) } })
+    feedback.toast(`${siglaMateria(state, id)} marcada como ${ROTULO_MARCA[st]}`, { acao: { rotulo: 'Desfazer', aoClicar: () => update(marcar(id, antes)) } })
   }
   const selecionar = (id: string) => { setSelId(id); if (estreito) setFolha(true) }
   const detalhe = (modo: 'lateral' | 'topo' | 'folha') =>
