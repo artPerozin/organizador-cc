@@ -13,7 +13,7 @@ import { Field, Input } from '@/ui/Field'
 import { Icon } from '@/ui/Icon'
 import { MateriaDot, corDaMateria } from '@/ui/MateriaDot'
 import { Segmented } from '@/ui/Segmented'
-import { sucesso } from '@/ui/feedback'
+import { erro, sucesso } from '@/ui/feedback'
 import { cx } from '@/ui/cx'
 import {
   juntar, linhasIniciais, paraDecisoes, proximoRotulo, resumoDecisoes, textoMedia, validarDecisoes, validarFormSemestre,
@@ -62,7 +62,12 @@ export function EncerrarSemestre({ onFechar }: { onFechar: () => void }) {
       const e = validarFormSemestre(prox, usados)
       flushSync(() => setErrosProx(e))
       if (Object.keys(e).length) { focarErro(); return }
-      update(encerrarSemestre(paraDecisoes(linhas), { rotulo: prox.rotulo.trim(), inicio: prox.inicio, fim: prox.fim }))
+      const encerrar = encerrarSemestre(paraDecisoes(linhas), { rotulo: prox.rotulo.trim(), inicio: prox.inicio, fim: prox.fim })
+      if (encerrar(state) === state) { // as matérias mudaram com o assistente aberto (outra aba): não anunciar o que não aconteceu
+        erro('Não deu para encerrar', 'As matérias do semestre mudaram enquanto o assistente estava aberto. Feche e abra de novo.')
+        return
+      }
+      update(encerrar)
       sucesso(`${atual} encerrado. Agora escolha as matérias de ${prox.rotulo.trim()}.`)
       onFechar()
       navigate('/curso')

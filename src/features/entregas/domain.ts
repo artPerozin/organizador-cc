@@ -58,9 +58,9 @@ export const linkNotas = (materiaId: string) => `#/notas?m=${encodeURIComponent(
 
 export const estaAtrasada = (e: Entrega, ref = hoje()) => atrasadaEm(e, ref)
 export const atrasadas = (es: Entrega[], ref = hoje()) => es.filter((e) => estaAtrasada(e, ref)).sort(porPrazo)
-/** Painel "Próximos 7 dias": pendentes de hoje até hoje+6 (7 dias contando hoje). */
+/** Painel "Próximos 7 dias": pendentes de hoje até hoje+7 (mesmo fim da lista de Hoje, que começa amanhã). */
 export const proximos7Dias = (es: Entrega[], ref = hoje()) =>
-  es.filter((e) => !e.entregue && e.data >= ref && e.data <= addDias(ref, 6)).sort(porPrazo)
+  es.filter((e) => !e.entregue && e.data >= ref && e.data <= addDias(ref, 7)).sort(porPrazo)
 
 // ---- Diálogo de entrega (RF-E6) ----
 export const NOVA_AVALIACAO = '__nova__'

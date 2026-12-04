@@ -31,6 +31,7 @@ export function numeroChave(r: Resumo): Chave | null {
   if (r.situacao === 'sem-peso') return null
   if (r.need === null) return { antes: 'média final', valor: fmt(r.g) }
   if (r.need <= 0) return { antes: 'média 6,0', valor: 'garantida' }
+  if (r.need > 10) return { antes: 'não alcança', valor: '6,0' } // precisaria de mais que 10
   return { antes: 'precisa de', valor: fmtPrecisa(r.need) }
 }
 

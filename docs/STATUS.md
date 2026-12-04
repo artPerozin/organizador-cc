@@ -1,29 +1,29 @@
-# STATUS — quadro do orquestrador
+# STATUS — evolução v2 (branch `evolucao/v2`)
 
-| Frente | Líder | Branch | Estado | Bloqueios |
-|---|---|---|---|---|
-| Fundação (app, store, domínio, seed, ui, docs) | Orquestrador | main | ✅ concluída | — |
-| Mapa de matérias | Opus | feat/mapa | ✅ integrada | — |
-| Grade da semana | Opus | feat/semana | ✅ integrada | — |
-| Entregas e provas | Opus | feat/entregas | ✅ integrada | — |
-| Notas | Opus | feat/notas | ✅ integrada | — |
-| Integração + regressão | Orquestrador | main | ✅ testes e build verdes, telas conferidas em 1440/375 px | — |
-| Auditoria final (Fable 5.2) | — | — | ✅ Aprovado com ressalvas; achados importantes corrigidos | — |
+Ondas 0 a 6 de `docs/PLANO.md` concluídas em 04/12/2026. `npm run check` (464 testes) e `npm run build` verdes.
 
-Definição de pronto (global): `npm run check` e `npm run build` verdes; cada RF de `REQUISITOS.md` coberto por teste ou verificação manual registrada; fluxo entre módulos funcionando (ex.: marcar matéria "cursando" no Mapa → aparece em Notas/Semana/Entregas); a11y/responsivo conferidos; docs atualizados.
+## Conferido no navegador
+- 10 telas (Hoje, Semana, Entregas, Notas, Notas da matéria, Disciplinas, Disciplina, Curso/Mapa, Curso/Histórico, Ajustes) em 1440 e 375 px, claro e escuro: sem rolagem horizontal, sem erro de console.
+- Fluxos clicados: criar entrega com avaliação, concluir e desfazer em Hoje, lançar nota, registrar falta, encerrar semestre (3 passos) e reabrir.
 
-## Decisões e desvios registrados
-Ver `docs/adr/`.
+## Auditoria independente (04/12)
+Sem achado crítico: nenhuma perda de dados nem gravação indevida na nuvem. Migração v1→v2, restauração de backup, sair e apagar conta sem defeito.
 
-## Pendências conhecidas (backlog)
-- Semana: sem edição de aula, sem validação de sobreposição; remoção usa `window.confirm`; Semana|Mês não persiste.
-- Alvos de toque do Mapa B com 32–36 px (geometria do artefato) < 40 px do RNF-1.
-- Dias fora do mês no mini calendário com contraste abaixo de AA (igual ao wireframe).
+Corrigidos:
+- Ficha de disciplina criada e esvaziada não bloqueia mais "Reabrir semestre".
+- Nota digitada na tabela de Notas marca a prova vinculada como feita (antes só o diálogo "Lançar nota" marcava; Entregas e Semana seguiam em "aguardando nota").
+- Número-chave de Notas mostra "não alcança 6,0" quando precisaria de mais que 10.
+- "Próximos 7 dias" de Entregas termina no mesmo dia que o de Hoje (hoje+7).
+- O assistente de encerramento não anuncia sucesso se as matérias mudaram em outra aba.
 
-## Auditoria final (Fable 5.2) — resultado
-Veredito: **aprovado com ressalvas**, sem achados críticos. Corrigidos: entregas órfãs (`entregasAtivas`), vínculo morto ao remover avaliação (desvincula + confirmação), observação da entrega exibida, roubo de foco nas abas de Notas, validação do localStorage (+ merge de `prefs`), rótulos da navegação em tela estreita. Testes adicionados para cada um.
-Abertos (menores) — **resolvidos na rodada seguinte**: ordem das matérias (fases mais avançadas primeiro = MFO, COM, EDA II, como no artefato), arredondamento da aprovação (decide sobre o valor exibido), `.seg` e alvos de toque ≥ 40 px (Mapa B agora H=40), "hoje" reativo em Entregas (`useHoje`), aviso de aulas fora de 07–22h na grade, cores soltas migradas para `--border-mid`, contraste dos dias fora do mês (`--faint`), testes de datas.
-Ainda abertos: Semana sem edição de aula nem validação de sobreposição; `window.confirm` na remoção; Semana|Mês não persiste.
+## Pendências (decisão do dono ou trabalho maior)
+1. **Matéria tirada de "Cursando" antes de encerrar** fica fora do histórico, e suas aulas, entregas e notas voltam se ela for marcada "Cursando" num semestre seguinte. É o contrato atual (testado; o Mapa avisa ao tirar). Alternativa: o encerramento levar essas matérias também, sugerindo "trancado".
+2. **Faltas são um contador sem data:** "Faltei" na mesma aula pode contar duas vezes (voltando a Hoje ou pela Semana), e o "Desfazer" do toast depois do botão "Desfazer falta" tira uma falta a mais. Corrigir de verdade pede guardar faltas por data e aula (migração).
+3. **Encerramento com notas incompletas** já vem com "Aprovado" e a média parcial preenchidos (há o rótulo "Média parcial", mas a sugestão afirma resultado).
+4. "Baixar meus dados" da tela de erro, se o app quebrar antes da primeira renderização, gera um arquivo que "Restaurar backup" não aceita.
+5. Semana: a semana exibida é fixada ao abrir a tela (aba aberta de sábado para segunda segue na anterior).
+6. A verificar contra o Supabase: envio que passa de 10 s mas chega ao servidor pode virar falso aviso de conflito (não perde dados).
+7. Sobras de contrato: `Preferencias.notas` e `semanaPeriodo` sem uso; tema sem opção "sistema".
 
-## Tema e movimento
-Paleta clara com azul (primário `#1E40AF`) e **modo escuro azul-noite** por tokens (`:root[data-theme=dark]` em `ui/tokens.css`); alternador no topo, preferência em `prefs.tema` (padrão = sistema). Transições por tokens (`--ease`, `--dur*`), entrada de página/visão, barras animadas, cross-fade na troca de tema; tudo desligado com `prefers-reduced-motion`.
+## Dependem do dono
+Rodar os SQL de `supabase/migrations/` (ordem em `docs/LOGIN.md`), `git push` e deploy.

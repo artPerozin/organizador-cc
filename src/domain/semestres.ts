@@ -70,7 +70,7 @@ export function reabrirUltimoSemestre(s: AppState): Reabertura {
   for (const id of envolvidas) {
     const d = dadosDaMateria(s, id)
     aulas += d.aulas; entregas += d.entregas; avaliacoes += d.avaliacoes
-    if (s.disciplinas[id]) fichas++
+    if (s.disciplinas[id] && !infoEstaVazia(s.disciplinas[id])) fichas++ // ficha criada e esvaziada não é dado
   }
   if (aulas + entregas + avaliacoes + fichas > 0) {
     return {

@@ -1,3 +1,4 @@
+import { infoVazia } from './selectors'
 import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from './types'
 import {
@@ -90,6 +91,13 @@ describe('reabrirUltimoSemestre', () => {
     const r = reabrirUltimoSemestre(encerrar(s0))
     expect(r.ok).toBe(true)
     expect(r.estado).toEqual(s0)
+  })
+
+  it('ficha criada e esvaziada (falta marcada e desfeita) não bloqueia a reabertura', () => {
+    const s = encerrar(criarEstadoExemplo())
+    const r = reabrirUltimoSemestre({ ...s, disciplinas: { COM: infoVazia() } })
+    expect(r.ok).toBe(true)
+    expect(reabrirUltimoSemestre({ ...s, disciplinas: { COM: { ...infoVazia(), faltas: 1 } } }).ok).toBe(false)
   })
 
   it('com o semestre atual já em uso, não reabre e explica', () => {

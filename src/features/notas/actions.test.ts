@@ -14,7 +14,8 @@ describe('actions', () => {
     expect(s2.notas.MFO.find((a) => a.id === 'mfo-p2')!.nota).toBe(6)
     expect(calc(s2.notas.MFO).msg).toBe('Média final 7,45, passou')
     expect(s2.notas.COM).toBe(s.notas.COM)
-    expect(s2.entregas).toBe(s.entregas)
+    expect(s2.entregas.filter((e) => e.entregue !== s.entregas.find((x) => x.id === e.id)!.entregue).map((e) => e.avaliacaoId)).toEqual(['mfo-p2']) // só a prova vinculada fica feita
+    expect(lancarNota('MFO', 'mfo-p2', null)(s).entregas).toBe(s.entregas) // limpar não mexe em entregas
     expect(s.notas.MFO.find((a) => a.id === 'mfo-p2')!.nota).toBeNull() // imutável
     expect(lancarNota('MFO', 'mfo-p2', null)(s2).notas.MFO.find((a) => a.id === 'mfo-p2')!.nota).toBeNull()
   })

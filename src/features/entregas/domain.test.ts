@@ -87,10 +87,10 @@ describe('filtros (iguais nas duas visões)', () => {
 })
 
 describe('próximos 7 dias (calendário)', () => {
-  it('hoje até hoje+6, pendentes, por prazo', () => {
+  it('hoje até hoje+7 (mesmo fim da lista de Hoje), pendentes, por prazo', () => {
     expect(proximos7Dias(s.entregas, HOJE).map((e) => e.data)).toEqual(['2026-12-03', '2026-12-04', '2026-12-07'])
-    const es = [com({ id: 'd6', data: '2026-12-08' }), com({ id: 'h', data: HOJE }), com({ id: 'd7', data: '2026-12-09' }), com({ id: 'x', data: '2026-12-03', entregue: true }), com({ id: 'ontem', data: '2026-12-01' })]
-    expect(proximos7Dias(es, HOJE).map((e) => e.id)).toEqual(['h', 'd6']) // 09/12 é o 8º dia; atrasada e entregue ficam fora
+    const es = [com({ id: 'd6', data: '2026-12-08' }), com({ id: 'h', data: HOJE }), com({ id: 'd7', data: '2026-12-09' }), com({ id: 'd8', data: '2026-12-10' }), com({ id: 'x', data: '2026-12-03', entregue: true }), com({ id: 'ontem', data: '2026-12-01' })]
+    expect(proximos7Dias(es, HOJE).map((e) => e.id)).toEqual(['h', 'd6', 'd7']) // 10/12 já passa de hoje+7; atrasada e entregue ficam fora
   })
 })
 

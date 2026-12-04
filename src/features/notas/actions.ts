@@ -8,7 +8,6 @@ const naMateria = (materiaId: string, fn: (avs: Avaliacao[]) => Avaliacao[]) => 
 const naAvaliacao = (materiaId: string, id: string, patch: Partial<Avaliacao>) =>
   naMateria(materiaId, (avs) => avs.map((a) => (a.id === id ? { ...a, ...patch } : a)))
 
-export const lancarNota = (materiaId: string, id: string, nota: number | null) => naAvaliacao(materiaId, id, { nota })
 export const mudarPeso = (materiaId: string, id: string, peso: number) => naAvaliacao(materiaId, id, { peso })
 export const renomearAvaliacao = (materiaId: string, id: string, nome: string) => naAvaliacao(materiaId, id, { nome })
 
@@ -26,9 +25,12 @@ export const provasPendentes = (s: AppState, avaliacaoId: string) =>
 const marcarEntregues = (ids: string[], entregue: boolean) => (s: AppState): AppState =>
   ({ ...s, entregas: s.entregas.map((e) => (ids.includes(e.id) ? { ...e, entregue } : e)) })
 
-/** "+ Lançar nota": grava a nota e marca como feita a prova pendente vinculada. */
-export const lancarNotaPendente = (materiaId: string, id: string, nota: number) => (s: AppState): AppState =>
-  marcarEntregues(provasPendentes(s, id), true)(lancarNota(materiaId, id, nota)(s))
+/** Grava a nota; com nota (não ao limpar), a prova pendente vinculada fica feita, por qualquer caminho (tabela ou diálogo). */
+export const lancarNota = (materiaId: string, id: string, nota: number | null) => (s: AppState): AppState => {
+  const n = naAvaliacao(materiaId, id, { nota })(s)
+  return nota === null ? n : marcarEntregues(provasPendentes(s, id), true)(n)
+}
+export const lancarNotaPendente: (materiaId: string, id: string, nota: number) => (s: AppState) => AppState = lancarNota
 
 /** Desfaz o "+ Lançar nota": nota volta a pendente e as provas marcadas por ele voltam a pendentes. */
 export const desfazerLancamento = (materiaId: string, id: string, provas: string[]) => (s: AppState): AppState =>

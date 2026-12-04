@@ -146,7 +146,7 @@ describe('número-chave, pílula e ordem por risco (visão geral)', () => {
     expect(fmtPrecisa(6.41)).toBe('6,5')
     expect(fmtPrecisa(6.4)).toBe('6,4') // 6,4000000001 não vira 6,5
     expect(fmtPrecisa(10)).toBe('10,0')
-    expect(numeroChave(calc([av(70, 2), av(30, null)]))).toEqual({ antes: 'precisa de', valor: '15,4' })
+    expect(numeroChave(calc([av(70, 2), av(30, null)]))).toEqual({ antes: 'não alcança', valor: '6,0' }) // precisaria de 15,4
   })
   it('garantida, média final, pesos ≠ 100 e sem peso', () => {
     expect(numeroChave(calc([av(80, 8), av(20, null)]))).toEqual({ antes: 'média 6,0', valor: 'garantida' })
