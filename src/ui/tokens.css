@@ -1,29 +1,111 @@
+/* Tokens do design system (docs/DESIGN.md). Telas usam só var(--…); contraste garantido por ui/contraste.test.ts. */
 :root {
   color-scheme: light;
-  --bg: #F3F5FA; --panel: #F4F6FB; --card: #FFFFFF; --subtle: #F8F9FC;
-  --border: #DDE2EE; --border-mid: #CBD2E3; --border-strong: #8A94AD; --line: #EEF1F7;
-  --text: #0F172A; --text-2: #334155; --muted: #475569; --faint: #64748B;
-  --primary: #1E40AF; --on-primary: #FFFFFF; --focus: #2563EB; --today-bg: #EAF1FF; --today-bd: #93B4F5;
-  --done-bg: #DCFCE7; --done-bd: #15803D; --done-fg: #14532D;
-  --doing-bg: #FEF9C3; --doing-bd: #A16207; --doing-fg: #713F12;
-  --avail-bg: #F1F4FA; --avail-bd: #64748B; --avail-fg: #1E293B;
-  --blocked-bg: #FEE2E2; --blocked-bd: #B91C1C; --blocked-fg: #7F1D1D;
-  --radius: 12px; --radius-sm: 8px; --shadow: 0 1px 2px rgba(15,23,42,.06);
-  --font: Inter, system-ui, sans-serif;
-  /* movimento */
-  --ease: cubic-bezier(.2,.7,.2,1); --dur-fast: 140ms; --dur: 220ms; --dur-slow: 480ms;
+  /* cor — claro */
+  --paper: #F5F6FC;
+  --surface: #FFFFFF;
+  --surface-2: #ECEEF9;
+  --ink: #0F1535;
+  --ink-2: #434A72;
+  --ink-3: #636992; /* DESIGN #646B94 dava 4,46:1 em --surface-2 */
+  --line: #DFE2F2;
+  --line-strong: #7C84AE;
+  --brand: #3A36DB;
+  --brand-ink: #2F2BC0;
+  --brand-wash: #E8E8FF;
+  --on-brand: #FFFFFF;
+  --accent: #FF7A45;
+  --grad-brand: linear-gradient(135deg, #4A3BE8 0%, #3A36DB 45%, #2563EB 100%);
+  --nav: #0F1535;
+  --on-nav: #FFFFFF;
+  --on-nav-2: #B4B9DC;
+  --nav-active: #FFFFFF1F;
+  --nav-hover: #FFFFFF12;
+  --nav-line: #FFFFFF24;
+  --focus-ring: var(--brand);
+  --backdrop: #0F15358C;
+
+  --ok-bg: #DDF7EC; --ok-bd: #0F8A5F; --ok-fg: #0A5A3F;
+  --warn-bg: #FFF3D1; --warn-bd: #B7791F; --warn-fg: #6B4500;
+  --danger-bg: #FDE7E7; --danger-bd: #C62828; --danger-fg: #8E1B1B;
+  --neutral-bg: #ECEEF9; --neutral-bd: #636992; --neutral-fg: #262C55;
+  --btn-danger-bg: var(--danger-bd);
+  --btn-danger-fg: #FFFFFF;
+
+  --mat-1: #3A36DB; --mat-2: #0E9DB3; --mat-3: #D9408F; --mat-4: #E5742A; /* DESIGN #E8762B dava 2,98:1 */
+  --mat-5: #1E9E6A; --mat-6: #8A4BD6; --mat-7: #B88A00; --mat-8: #5B6B8C;
+
+  /* tipografia: font shorthand (peso tamanho/linha família) */
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --t-display: 700 2.5rem/2.75rem var(--font-display);
+  --t-h1: 700 1.75rem/2.125rem var(--font-display);
+  --t-h2: 600 1.125rem/1.625rem var(--font-display);
+  --t-body: 400 0.9375rem/1.375rem var(--font);
+  --t-small: 400 0.8125rem/1.125rem var(--font);
+  --t-eyebrow: 500 0.6875rem/0.875rem var(--font-mono);
+
+  /* espaço (base 4), raio, sombra */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+  --sh-1: 0 1px 2px #1f1d6b12, 0 8px 20px -12px #3a36db40;
+  --sh-2: 0 2px 6px #1f1d6b1a, 0 24px 48px -20px #3a36db59;
+
+  /* movimento: só transform/opacity */
+  --d-1: 140ms; --d-2: 240ms; --d-3: 420ms;
+  --ease: cubic-bezier(.25, 1, .5, 1);
+  --ease-in: cubic-bezier(.5, 0, .75, 0);
+
+  /* legado: remover quando as features migrarem */
+  --bg: var(--paper); --panel: var(--paper); --card: var(--surface); --subtle: var(--surface-2);
+  --border: var(--line); --border-mid: color-mix(in srgb, var(--line), var(--line-strong) 35%); --border-strong: var(--line-strong);
+  --text: var(--ink); --text-2: var(--ink-2); --muted: var(--ink-3); --faint: var(--ink-3);
+  --primary: var(--brand); --on-primary: var(--on-brand); --focus: var(--focus-ring);
+  --today-bg: var(--brand-wash); --today-bd: var(--brand);
+  --done-bg: var(--ok-bg); --done-bd: var(--ok-bd); --done-fg: var(--ok-fg);
+  --doing-bg: var(--warn-bg); --doing-bd: var(--warn-bd); --doing-fg: var(--warn-fg);
+  --avail-bg: var(--neutral-bg); --avail-bd: var(--neutral-bd); --avail-fg: var(--neutral-fg);
+  --blocked-bg: var(--danger-bg); --blocked-bd: var(--danger-bd); --blocked-fg: var(--danger-fg);
+  --radius: var(--r-md); --radius-sm: var(--r-sm); --shadow: var(--sh-1);
+  --dur-fast: var(--d-1); --dur: var(--d-2); --dur-slow: var(--d-3);
 }
 
-/* Modo escuro: azul-noite. Só redefine tokens; nenhuma tela usa cor fixa. */
+@media (max-width: 899px) {
+  :root {
+    --t-display: 700 1.75rem/2rem var(--font-display);
+    --t-h1: 700 1.5rem/1.875rem var(--font-display);
+  }
+}
+
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #070B1A; --panel: #0C1226; --card: #111A33; --subtle: #0E1630;
-  --border: #1F2A4A; --border-mid: #2A3760; --border-strong: #5A6A9A; --line: #18223F;
-  --text: #E8ECF8; --text-2: #C3CBE3; --muted: #A3AECD; --faint: #8592B8;
-  --primary: #2F5FE0; --on-primary: #FFFFFF; --focus: #8FB0FF; --today-bg: #14244F; --today-bd: #3B5BB5;
-  --done-bg: #0E2A22; --done-bd: #34D399; --done-fg: #A7F3D0;
-  --doing-bg: #2E2810; --doing-bd: #FBBF24; --doing-fg: #FDE68A;
-  --avail-bg: #18213D; --avail-bd: #8592B8; --avail-fg: #D5DBEE;
-  --blocked-bg: #351620; --blocked-bd: #F87171; --blocked-fg: #FECACA;
-  --shadow: 0 1px 2px rgba(0,0,0,.4);
+  --paper: #0A0D22;
+  --surface: #141836;
+  --surface-2: #1C2148;
+  --ink: #ECEEFF;
+  --ink-2: #B6BBE4;
+  --ink-3: #8D93C2;
+  --line: #2A2F5E;
+  --line-strong: #6A71B0;
+  --brand: #6662F1; /* DESIGN #6C68FF dava 4,15:1 com branco */
+  --brand-ink: #AFADFF;
+  --brand-wash: #23265C;
+  --nav: #070919;
+  --focus-ring: var(--brand-ink);
+  --backdrop: #000000A6;
+
+  --ok-bg: #0F3328; --ok-bd: #3DD9A0; --ok-fg: #A6F0D2;
+  --warn-bg: #3A2C0C; --warn-bd: #F2B84B; --warn-fg: #FCE2A6;
+  --danger-bg: #3D1518; --danger-bd: #FF7B7B; --danger-fg: #FFC9C9;
+  --neutral-bg: #1C2148; --neutral-bd: #8D93C2; --neutral-fg: #D9DCF7;
+  --btn-danger-bg: var(--danger-bg);
+  --btn-danger-fg: var(--danger-fg);
+
+  /* --mat-* 15% mais claros que no claro */
+  --mat-1: #5854E0; --mat-2: #32ACBE; --mat-3: #DF5DA0; --mat-4: #EB8B4B;
+  --mat-5: #40AD80; --mat-6: #9C66DC; --mat-7: #C39C26; --mat-8: #74819D;
+
+  --sh-1: 0 1px 2px #00000066, 0 8px 20px -12px #000000cc;
+  --sh-2: 0 2px 6px #00000080, 0 24px 48px -20px #000000e6;
 }
