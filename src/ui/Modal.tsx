@@ -1,18 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Dialog } from './Dialog'
 
-/** Modal nativo (<dialog>): foco preso, Esc fecha e o foco volta ao elemento que abriu. */
+/** Compatibilidade com as telas atuais: Dialog sem cabeçalho (o conteúdo já traz título e botões). Telas novas usam Dialog. */
 export function Modal({ titulo, onFechar, children }: { titulo: string; onFechar: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    const origem = document.activeElement as HTMLElement | null
-    if (d && !d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', '') } // sem showModal (jsdom): só abre
-    return () => origem?.focus?.()
-  }, [])
-  return (
-    <dialog ref={ref} className="modal" aria-label={titulo} onClose={onFechar}
-      onMouseDown={(e) => { if (e.target === ref.current) onFechar() }}>
-      <div className="modal-corpo">{children}</div>
-    </dialog>
-  )
+  return <Dialog titulo={titulo} onFechar={onFechar} ocultarTitulo>{children}</Dialog>
 }
