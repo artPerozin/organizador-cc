@@ -20,7 +20,7 @@ import { Meter } from '@/ui/Progress'
 import { cx } from '@/ui/cx'
 import { concluir, restaurarEntrega } from './actions'
 import {
-  agendaDeHoje, aguardandoNotaHoje, diaRelativo, fraseDoDia, olhoDoDia, precisaDe, proximaEntrega, proximos7Dias, quando,
+  agendaDeHoje, aguardandoNotaHoje, diaRelativo, fraseDoDia, olhoDoDia, precisaDe, proximaEntrega, proximos7Dias, quando, quandoFrase,
   rotuloEntrega, suasMaterias, temAvaliacao, textoFaltas, type ItemDia,
 } from './domain'
 import { LancarNota } from './LancarNota'
@@ -194,7 +194,7 @@ export default function Hoje() {
         <Secao id="hoje-agenda" titulo="Agenda de hoje">
           {itens.length === 0 ? (
             <p className="hoje-livre">
-              Nada hoje.{proxima ? ` Próxima entrega: ${rotuloEntrega(state, proxima)}, ${quando(proxima, hoje)}.` : ' Nada marcado para os próximos dias.'}
+              Nada hoje.{proxima ? ` Próxima entrega: ${rotuloEntrega(state, proxima)}, ${quandoFrase(proxima, hoje)}.` : ' Nada marcado para os próximos dias.'}
             </p>
           ) : (
             <ol className="hoje-tl anim-lista">

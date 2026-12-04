@@ -4,7 +4,7 @@ import { calc } from '@/domain/notas'
 import { atualizarDisciplina, frequencia } from '@/domain/disciplinas'
 import {
   agendaDeHoje, aguardandoNotaHoje, diaRelativo, fraseDoDia, mensagemNotas, olhoDoDia, precisaDe, proximaEntrega, proximos7Dias,
-  quando, suasMaterias, textoFaltas, umaCasa,
+  quando, quandoFrase, suasMaterias, textoFaltas, umaCasa,
 } from './domain'
 import { concluir, desfazerNotaDaProva, lancarNotaDaProva, restaurarEntrega } from './actions'
 
@@ -31,6 +31,7 @@ describe('textos de data', () => {
     expect(diaRelativo('2026-12-07', '2026-12-02')).toBe('seg 07/12')
     expect(quando(ent({ id: 'x', data: '2026-12-07', hora: '23:59' }), '2026-12-02')).toBe('seg 07/12 · 23:59')
     expect(quando(ent({ id: 'x', data: '2026-12-03' }), '2026-12-02')).toBe('amanhã')
+    expect(quandoFrase(ent({ id: 'x', data: '2026-12-07', hora: '23:59' }), '2026-12-02')).toBe('seg 07/12 às 23:59')
   })
   it('uma casa arredondando para cima (nunca promete menos do que precisa)', () => {
     expect(umaCasa(6.4)).toBe('6,4')

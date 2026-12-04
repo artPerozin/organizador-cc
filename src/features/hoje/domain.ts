@@ -24,6 +24,8 @@ export function diaRelativo(data: string, ref: string): string {
 }
 /** "amanhã · 23:59", "seg 07/12" (sem hora). */
 export const quando = (e: Entrega, ref: string) => diaRelativo(e.data, ref) + (e.hora ? ` · ${e.hora}` : '')
+/** Em frase corrida: "seg 07/12 às 23:59". */
+export const quandoFrase = (e: Entrega, ref: string) => diaRelativo(e.data, ref) + (e.hora ? ` às ${e.hora}` : '')
 
 /** Uma casa, arredondando para cima (o que o aluno precisa tirar nunca sai menor do que é): 6,333 → "6,4". */
 export const umaCasa = (x: number) => (Math.ceil(x * 10 - 1e-9) / 10).toFixed(1).replace('.', ',')
@@ -53,7 +55,7 @@ export function fraseDoDia(s: AppState, agora: Date): string {
   if (prox) return `Próxima aula: ${siglaMateria(s, prox.materiaId)} às ${prox.inicio}${onde(prox)}`
   if (aulas.length) return 'Sem mais aulas hoje.'
   const e = proximaEntrega(s, agora)
-  return e ? `Sem aulas hoje. Próxima entrega: ${rotuloEntrega(s, e)}, ${diaRelativo(e.data, toISO(agora))}${e.hora ? ` às ${e.hora}` : ''}.`
+  return e ? `Sem aulas hoje. Próxima entrega: ${rotuloEntrega(s, e)}, ${quandoFrase(e, toISO(agora))}.`
     : 'Sem aulas hoje e nada marcado.'
 }
 

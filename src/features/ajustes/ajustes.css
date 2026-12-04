@@ -23,6 +23,8 @@
 .aj-item--aviso .aj-item-titulo { color: var(--warn-fg) }
 .aj-item--aviso .aj-item-desc { color: var(--ink) }
 .aj-item--perigo .aj-item-titulo { color: var(--danger-fg) }
+/* alvo de toque ≥ 44 px também no seletor (o padrão do Segmented é 40) */
+.aj .seg button { min-height: 44px }
 .aj-destaque { font-family: var(--font-display); color: var(--brand-ink) }
 
 /* estado da sincronização: ponto + palavra (nunca só cor) */
@@ -75,7 +77,8 @@
 .aj-enc-nome { display: flex; align-items: center; gap: var(--s-2); min-width: 0 }
 .aj-enc-sigla { flex: none; font-family: var(--font-display); font-weight: 600 }
 .aj-enc-longo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-small); color: var(--ink-2) }
-.aj-enc-media { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding-left: var(--s-4); font: var(--t-small); color: var(--ink-2) }
+.aj-enc-media { padding-left: var(--s-4); font: var(--t-small); color: var(--ink-2) }
+.aj-enc-media svg { margin-right: var(--s-1); vertical-align: -2px }
 .aj-enc-media--parcial { color: var(--warn-fg); font-weight: 500 }
 .aj-enc-campos { display: flex; align-items: flex-start; gap: var(--s-3) }
 .aj-enc-situacao { display: flex; flex-direction: column; gap: 6px; padding-top: 22px } /* alinha com o campo que tem rótulo em cima */
@@ -100,8 +103,12 @@
 }
 @media (max-width: 639px) {
   .aj-form-par { grid-template-columns: minmax(0, 1fr) }
+  .aj-passos { display: flex }
+  .aj-passos li { flex: none; min-width: 48px }
+  .aj-passos li[aria-current=step] { flex: 1 }
   .aj-passo-nome { display: none }
   .aj-passos li[aria-current=step] .aj-passo-nome { display: inline }
+  .aj-enc-situacao { padding-top: 0 }
   .aj-enc-linha { grid-template-columns: minmax(0, 1fr) }
   .aj-enc-campos { flex-wrap: wrap; padding-left: var(--s-4) }
   .dlg-rodape .aj-rodape-esq { margin-right: 0 }
