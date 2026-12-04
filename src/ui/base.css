@@ -296,7 +296,7 @@ textarea.input { min-height: 88px; resize: vertical }
 .swal2-title.fb-titulo { font: var(--t-h2); font-family: var(--font-display); letter-spacing: -.01em; text-align: left; color: var(--ink) }
 .swal2-html-container.fb-texto { margin-top: var(--s-2); font: var(--t-body); color: var(--ink-2); text-align: left }
 .swal2-actions.fb-acoes { gap: var(--s-3) }
-.swal2-actions.fb-acoes .btn { display: inline-flex !important; margin: 0 }
+.swal2-actions.fb-acoes .btn:not([style*="display: none"]) { display: inline-flex !important; margin: 0 }
 .fb-icone.swal2-warning { border-color: var(--warn-bd); color: var(--warn-bd) }
 .fb-icone.swal2-question, .fb-icone.swal2-info { border-color: var(--brand); color: var(--brand) }
 .fb-icone.swal2-error { border-color: var(--danger-bd); color: var(--danger-bd) }
