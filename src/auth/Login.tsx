@@ -50,7 +50,7 @@ export function Login() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4 10-10" /></svg>
         </span>
         <h1 id="login-titulo">{TITULO[modo]}</h1>
-        <p className="login-sub">{modo === 'recuperar' ? 'Enviamos um link para você criar uma senha nova.' : 'Seus dados ficam salvos na sua conta e acompanham você em qualquer aparelho.'}</p>
+        <p className="login-sub">{modo === 'recuperar' ? 'Digite o e-mail da conta: enviamos um link para você criar uma senha nova.' : 'Seus dados ficam salvos na sua conta e acompanham você em qualquer aparelho.'}</p>
         <div className="login-grupo">
         <label className="field">E-mail
           <input className="input" type="email" autoComplete="email" value={email} aria-invalid={!!erroEmail}
