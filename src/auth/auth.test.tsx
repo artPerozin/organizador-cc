@@ -70,7 +70,7 @@ const h = vi.hoisted(() => {
   return { user, db, ctl, fake }
 })
 vi.mock('./supabase', () => ({ supabase: h.fake }))
-vi.mock('@/ui/feedback', () => ({ confirmar: vi.fn(async () => true), confirmarExclusao: vi.fn(async () => true), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
+vi.mock('@/ui/feedback', () => ({ confirmar: vi.fn(async () => true), confirmarExclusao: vi.fn(async () => true), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn(), toast: vi.fn() }))
 vi.mock('@/lib/backup', async (original) => ({ ...(await original<typeof import('@/lib/backup')>()), baixar: vi.fn() }))
 
 beforeEach(() => {

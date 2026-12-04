@@ -1,0 +1,115 @@
+/* Ajustes — prefixo aj-. Só tokens. Tela de configuração: título da seção à esquerda, itens à direita, divisores (sem cartões). */
+.aj.page { max-width: calc(1040px + 2 * var(--s-6)) }
+
+.aj-secao {
+  display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: var(--s-3) var(--s-7);
+  padding-top: var(--s-5); border-top: 1px solid var(--line);
+}
+.aj .ph + .aj-secao { padding-top: 0; border-top: 0 } /* o cabeçalho já tem divisor */
+.aj-secao-cab { display: flex; flex-direction: column; gap: var(--s-1) }
+.aj-secao-desc { max-width: 32ch; font: var(--t-small); color: var(--ink-2) }
+.aj-secao-corpo { min-width: 0; display: flex; flex-direction: column }
+
+.aj-item {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5);
+  padding: var(--s-4) 0; border-bottom: 1px solid var(--line);
+}
+.aj-item:first-child { padding-top: 0 }
+.aj-item:last-child { padding-bottom: 0; border-bottom: 0 }
+.aj-item-texto { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-1) }
+.aj-item-titulo { font-weight: 600; overflow-wrap: anywhere }
+.aj-item-desc { display: flex; flex-direction: column; gap: var(--s-1); max-width: 64ch; font: var(--t-small); color: var(--ink-2) }
+.aj-item-acao { flex: none; display: flex; flex-wrap: wrap; gap: var(--s-2) }
+.aj-item--aviso .aj-item-titulo { color: var(--warn-fg) }
+.aj-item--aviso .aj-item-desc { color: var(--ink) }
+.aj-item--perigo .aj-item-titulo { color: var(--danger-fg) }
+/* alvo de toque ≥ 44 px também no seletor (o padrão do Segmented é 40) */
+.aj .seg button { min-height: 44px }
+.aj-destaque { font-family: var(--font-display); color: var(--brand-ink) }
+
+/* estado da sincronização: ponto + palavra (nunca só cor) */
+.aj-sync { display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 600; color: var(--ink) }
+.aj-sync::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--ok-bd) }
+.aj-sync[data-status='salvando']::before { background: var(--ink-3) }
+.aj-sync[data-status='pendente']::before { background: var(--warn-bd) }
+.aj-sync[data-status='somente-leitura']::before, .aj-sync[data-status='conflito']::before { background: var(--danger-bd) }
+
+/* ---------- diálogos ---------- */
+.dlg-rodape .aj-rodape-esq { margin-right: auto }
+.aj-form { display: flex; flex-direction: column; gap: var(--s-4) }
+.aj-form-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) }
+.aj-restaurar { display: flex; flex-direction: column; gap: var(--s-3); color: var(--ink-2) }
+.aj-restaurar strong { color: var(--ink) }
+.aj-alerta {
+  padding: var(--s-3) var(--s-4); border-left: 3px solid var(--warn-bd); border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--warn-bg); color: var(--warn-fg);
+}
+
+/* ---------- assistente "Encerrar semestre" ---------- */
+.aj-enc-corpo { display: flex; flex-direction: column; gap: var(--s-5) }
+.aj-passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none }
+.aj-passos li {
+  display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding-top: var(--s-2); border-top: 3px solid var(--line);
+  color: var(--ink-3); font: var(--t-small); font-weight: 500; transition: border-color var(--d-2) var(--ease), color var(--d-2) var(--ease);
+}
+.aj-passos li[aria-current=step] { border-color: var(--brand); color: var(--ink); font-weight: 600 }
+.aj-passos li.aj-passo--feito { border-color: var(--brand); color: var(--ink-2) }
+.aj-passo-num {
+  flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-pill);
+  background: var(--surface-2); color: var(--ink-2); font: var(--t-small); font-weight: 600;
+}
+.aj-passos li[aria-current=step] .aj-passo-num, .aj-passo--feito .aj-passo-num { background: var(--brand); color: var(--on-brand) }
+.aj-passo-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.aj-enc-passo { display: flex; flex-direction: column; gap: var(--s-4) }
+.aj-enc-titulo { display: flex; flex-direction: column; gap: var(--s-1) }
+.aj-enc-titulo:focus:not(:focus-visible) { outline: none }
+.aj-enc-olho { color: var(--brand-ink) }
+.aj-enc-explica { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding-left: var(--s-5); color: var(--ink-2) }
+.aj-enc-explica strong { color: var(--ink); font-weight: 600 }
+.aj-enc-alerta { margin: 0 }
+
+.aj-enc-lista { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line) }
+.aj-enc-linha {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s-3) var(--s-4);
+  padding: var(--s-4) 0; border-bottom: 1px solid var(--line);
+}
+.aj-enc-mat { min-width: 0; display: flex; flex-direction: column; gap: var(--s-1) }
+.aj-enc-nome { display: flex; align-items: center; gap: var(--s-2); min-width: 0 }
+.aj-enc-sigla { flex: none; font-family: var(--font-display); font-weight: 600 }
+.aj-enc-longo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-small); color: var(--ink-2) }
+.aj-enc-media { padding-left: var(--s-4); font: var(--t-small); color: var(--ink-2) }
+.aj-enc-media svg { margin-right: var(--s-1); vertical-align: -2px }
+.aj-enc-media--parcial { color: var(--warn-fg); font-weight: 500 }
+.aj-enc-campos { display: flex; align-items: flex-start; gap: var(--s-3) }
+.aj-enc-situacao { display: flex; flex-direction: column; gap: 6px; padding-top: 22px } /* alinha com o campo que tem rótulo em cima */
+.aj-enc-nota { width: 96px }
+.aj-enc-nota .input { text-align: right; font-variant-numeric: tabular-nums }
+
+.aj-enc-resumo { padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2) }
+.aj-enc-resumo-total { font: var(--t-h2); font-family: var(--font-display) }
+.aj-enc-resumo ul { display: flex; flex-direction: column; gap: var(--s-1); margin: var(--s-2) 0 0; padding: 0; list-style: none }
+.aj-enc-resumo li { display: grid; grid-template-columns: 8px auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); font: var(--t-small); color: var(--ink-2) }
+.aj-enc-resumo li .aj-enc-sigla { color: var(--ink) }
+.aj-enc-resumo-nota { color: var(--ink); font-weight: 600 }
+
+@media (min-width: 900px) {
+  .aj-dlg-curto { width: min(480px, calc(100vw - 32px)) }
+  .aj-enc { width: min(680px, calc(100vw - 32px)) }
+}
+
+@media (max-width: 899px) {
+  .aj-secao { grid-template-columns: minmax(0, 1fr); gap: var(--s-3) }
+  .aj-secao-desc { max-width: none }
+}
+@media (max-width: 639px) {
+  .aj-form-par { grid-template-columns: minmax(0, 1fr) }
+  .aj-passos { display: flex }
+  .aj-passos li { flex: none; min-width: 48px }
+  .aj-passos li[aria-current=step] { flex: 1 }
+  .aj-passo-nome { display: none }
+  .aj-passos li[aria-current=step] .aj-passo-nome { display: inline }
+  .aj-enc-situacao { padding-top: 0 }
+  .aj-enc-linha { grid-template-columns: minmax(0, 1fr) }
+  .aj-enc-campos { flex-wrap: wrap; padding-left: var(--s-4) }
+  .dlg-rodape .aj-rodape-esq { margin-right: 0 }
+}

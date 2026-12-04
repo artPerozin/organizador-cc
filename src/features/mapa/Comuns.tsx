@@ -1,129 +1,167 @@
-import { useRef, type ReactNode } from 'react'
-import type { AppState, Materia, StatusMateria } from '@/domain/types'
-import { materia } from '@/domain/selectors'
+import { useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import type { Materia, StatusMateria } from '@/domain/types'
+import { estaCursando, materia, siglaMateria } from '@/domain/selectors'
+import { useStore } from '@/store/store'
+import { Button } from '@/ui/Button'
+import { Icon } from '@/ui/Icon'
 import { Pill } from '@/ui/Pill'
-import { Progress } from '@/ui/Progress'
 import { Segmented, type Opcao } from '@/ui/Segmented'
-import { dependentes, ESTADOS, LOOK, type Calculo } from './domain'
+import { nomeNoCurso, tentativas } from '@/features/curso/domain'
+import { dependentes, ESTADOS, fraseTrilha, LOOK, vizinho, type Calculo, type Estado, type Ponto, type Relacao } from './domain'
 
-/** Props comuns às duas visões; a seleção vive na página e é compartilhada. */
+/** Props das duas visões. A seleção vive na página (compartilhada); `painel` = detalhe no desktop (no mobile vira folha). */
 export interface VisaoProps {
   sel: Materia
   calc: Calculo
-  status: AppState['status']
   onSelect: (id: string) => void
-  onMarcar: (st: StatusMateria) => void
+  painel: ReactNode
 }
 
-export function Creditos({ calc }: { calc: Calculo }) {
+export const Glifo = ({ e }: { e: Estado }) => <Icon nome={LOOK[e].glifo} tamanho={14} className="mapa-glifo" />
+
+/** Nome acessível do cartão/nó: sigla primeiro (o que está escrito), nome, estado e a relação com a selecionada (C7). */
+export function nomeDoCartao(c: Materia, e: Estado, rel: Relacao | undefined, sel: Materia, nome: string) {
+  const r = rel === 'pre' ? `, pré-requisito de ${sel.sigla}` : rel === 'dep' ? `, liberada por ${sel.sigla}` : ''
+  return `${c.sigla} · ${nome} — ${LOOK[e].rotulo}${r}`
+}
+
+const ESTREITO = '(max-width: 899px)'
+const assinar = (aviso: () => void) => {
+  const m = window.matchMedia?.(ESTREITO)
+  m?.addEventListener('change', aviso)
+  return () => m?.removeEventListener('change', aviso)
+}
+/** Abaixo de 900 px o detalhe vira folha inferior. Sem matchMedia (jsdom) = desktop. */
+export const useEstreito = () => useSyncExternalStore(assinar, () => window.matchMedia?.(ESTREITO).matches ?? false)
+
+/** Roving tabindex (C8): a grade é uma parada de Tab; setas andam entre cartões; Enter/Espaço seleciona. */
+export function useRoving(selId: string, pos: Record<string, Ponto>) {
+  const [foco, setFoco] = useState(selId)
+  const [ultimaSel, setUltimaSel] = useState(selId)
+  if (ultimaSel !== selId) { setUltimaSel(selId); setFoco(selId) } // seleção mudou pelo painel: a grade volta a ela
+  return (id: string) => ({
+    id: `mapa-m-${id}`,
+    tabIndex: id === foco ? 0 : -1,
+    onFocus: () => setFoco(id),
+    onKeyDown: (ev: KeyboardEvent) => {
+      const prox = vizinho(pos, id, ev.key)
+      if (!prox) return
+      ev.preventDefault()
+      setFoco(prox)
+      document.getElementById(`mapa-m-${prox}`)?.focus()
+    },
+  })
+}
+
+/** Legenda com contagem por estado (glifo + texto, nunca só cor); `children` = marcas da visão. */
+export function Legenda({ calc, children }: { calc: Calculo; children: ReactNode }) {
   return (
-    <div className="mapa-cred">
-      <div className="mapa-cred-txt"><span>Créditos cursados</span><strong>{calc.creditos} de {calc.total}</strong></div>
-      <Progress valor={calc.creditos} max={calc.total} className="mapa-barra" />
+    <div className="mapa-legenda-linha">
+      <ul className="mapa-legenda" aria-label="Legenda">
+        {ESTADOS.map((e) => (
+          <li key={e}><span className={`mapa-sw mapa-st-${e}`}><Glifo e={e} /></span>{LOOK[e].rotulo}<strong className="num">{calc.contagem[e]}</strong></li>
+        ))}
+      </ul>
+      {children}
     </div>
   )
 }
 
-/** Legenda com contagem por estado; `children` = marcas específicas da visão, à direita. */
-export function Legenda({ calc, children }: { calc: Calculo; children: ReactNode }) {
+/** Interruptor (checkbox com papel de switch), alvo de 44 px. */
+export function Chave({ marcado, onChange, children }: { marcado: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
-    <div className="mapa-legenda-linha">
-      <div className="mapa-legenda" role="group" aria-label="Legenda">
-        {ESTADOS.map((e) => (
-          <span key={e}><span className={`mapa-sw mapa-st-${e}`} aria-hidden="true">{LOOK[e].glifo}</span>{`${LOOK[e].rotulo} · ${calc.contagem[e]}`}</span>
-        ))}
-      </div>
-      {children}
-    </div>
+    <label className="mapa-chave">
+      <input type="checkbox" role="switch" checked={marcado} onChange={(ev) => onChange(ev.target.checked)} />
+      <span>{children}</span>
+    </label>
   )
 }
 
 const MARCAR: Opcao<StatusMateria>[] = [
   { valor: 'done', rotulo: 'Cursei' }, { valor: 'doing', rotulo: 'Cursando' }, { valor: 'none', rotulo: 'Não cursei' },
 ]
+/** Ação principal da tela. Sempre sobre o dado real (mesmo durante a simulação). */
+export function Marcar({ id, onMarcar }: { id: string; onMarcar: (st: StatusMateria) => void }) {
+  const { state } = useStore()
+  return <div className="mapa-marcar"><Segmented rotulo="Marcar como" valor={state.status[id] ?? 'none'} opcoes={MARCAR} onChange={onMarcar} /></div>
+}
 
-/** Estado compartilhado pelos dois painéis de detalhe. Navegar pela lista leva o foco ao título (não se perde no teclado). */
-function useDetalhe({ sel, calc, status, onSelect, onMarcar }: VisaoProps) {
+/**
+ * Detalhe da selecionada. `lateral` = painel de 340 px (por fase) · `topo` = faixa acima do diagrama (por área) ·
+ * `folha` = dentro do Dialog no mobile (Marcar vai para o rodapé da folha). Navegar pelas listas leva o foco ao título.
+ */
+export function Detalhe({ modo, sel, calc, real, onSelect, onMarcar }: {
+  modo: 'lateral' | 'topo' | 'folha'; sel: Materia; calc: Calculo; real: Calculo
+  onSelect: (id: string) => void; onMarcar: (st: StatusMateria) => void
+}) {
+  const { state } = useStore()
   const titulo = useRef<HTMLHeadingElement>(null)
   const e = calc.estado[sel.id]
-  return {
-    titulo, e,
-    ir: (id: string) => { onSelect(id); titulo.current?.focus() },
-    meta: `${sel.codigo} · ${sel.fase}ª fase · ${sel.creditos} créditos`,
-    pill: <Pill tom={e}>{LOOK[e].rotulo}</Pill>,
-    motivo: calc.motivo[sel.id],
-    pre: sel.preReqs.map((p) => materia(p) as Materia),
-    deps: dependentes(sel.id),
-    marcar: <div className="mapa-marcar"><Segmented rotulo="Marcar como" valor={status[sel.id] ?? 'none'} opcoes={MARCAR} onChange={onMarcar} /></div>,
-  }
-}
+  const simulado = e !== real.estado[sel.id]
+  const cursando = estaCursando(state, sel.id)
+  const nome = nomeNoCurso(state, sel.id)
+  const historico = tentativas(state, sel.id)
+  const temNotas = cursando && (state.notas[sel.id] ?? []).some((a) => a.nota !== null)
+  const ir = (id: string) => { onSelect(id); titulo.current?.focus() }
 
-/** Painel lateral da visão por fase (Mapa·A). */
-export function DetalheLateral(props: VisaoProps) {
-  const { titulo, meta, pill, motivo, pre, deps, marcar, ir } = useDetalhe(props)
-  const item = (m: Materia) => {
-    const e = props.calc.estado[m.id]
-    return (
-      <li key={m.id}>
-        <button type="button" onClick={() => ir(m.id)}>
-          <span aria-hidden="true" className="mapa-lista-g">{LOOK[e].glifo}</span><strong>{m.sigla}</strong>
-          <span className="mapa-lista-n">{m.nome}</span><span className="mapa-lista-r">{LOOK[e].rotulo}</span>
-        </button>
-      </li>
-    )
-  }
-  return (
-    <aside aria-label="Detalhes da matéria" className="card mapa-det">
-      <div>
-        <div className="mapa-meta">{meta}</div>
-        <h2 ref={titulo} tabIndex={-1}>{props.sel.nome}</h2>
-        {pill}
-        {motivo && <p className="mapa-motivo">{motivo}</p>}
-      </div>
-      <div>
-        <h3>Pré-requisitos</h3>
-        {pre.length ? <ul className="mapa-lista">{pre.map(item)}</ul> : <p className="mapa-vazio">Nenhum</p>}
-      </div>
-      <div>
-        <h3>Libera</h3>
-        {deps.length ? <ul className="mapa-lista">{deps.map(item)}</ul> : <p className="mapa-vazio">Não é pré-requisito de nenhuma</p>}
-      </div>
-      <div>
-        <h3 className="mapa-det-marcar">Marcar como</h3>
-        {marcar}
-      </div>
-    </aside>
-  )
-}
+  const lista = (ms: Materia[], vazio: string) => ms.length ? (
+    <ul className="mapa-lista">
+      {ms.map((m) => {
+        const em = calc.estado[m.id]
+        return (
+          <li key={m.id}>
+            <button type="button" className={`mapa-item mapa-st-${em}`} aria-label={`${m.sigla} · ${nomeNoCurso(state, m.id)} — ${LOOK[em].rotulo}`} onClick={() => ir(m.id)}>
+              <Glifo e={em} />{m.sigla}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  ) : <p className="mapa-vazio">{vazio}</p>
 
-/** Faixa "Matéria selecionada" da visão por área (Mapa·B), com a frase da trilha. */
-export function DetalheTopo({ trilha, ...props }: VisaoProps & { trilha: string }) {
-  const { titulo, meta, pill, motivo, pre, deps, marcar, ir } = useDetalhe(props)
-  const chip = (m: Materia) => {
-    const e = props.calc.estado[m.id]
-    return (
-      <button key={m.id} type="button" className={`pill pill--${e} mapa-chip`} aria-label={`${m.sigla} — ${LOOK[e].rotulo}`} onClick={() => ir(m.id)}>
-        <span aria-hidden="true">{LOOK[e].glifo}</span> {m.sigla}
-      </button>
-    )
-  }
   return (
-    <section aria-label="Matéria selecionada" className="card mapa-sel">
-      <div className="mapa-sel-info">
-        <div className="mapa-meta">{meta}</div>
-        <div className="mapa-sel-tit"><h2 ref={titulo} tabIndex={-1}>{props.sel.sigla} · {props.sel.nome}</h2>{pill}</div>
-        <div className="mapa-trilha">{trilha}</div>
-        {motivo && <div className="mapa-motivo">{motivo}</div>}
+    <section aria-label="Detalhes da matéria" className={`mapa-det mapa-det--${modo}${modo === 'folha' ? '' : ' card'}`}>
+      <div className="mapa-det-info">
+        <div className="mapa-det-cab">
+          <p className="t-eyebrow mapa-meta">{sel.codigo} · {sel.fase}ª fase · {sel.creditos} créditos</p>
+          {modo === 'folha' && <Button variante="ghost" icone="fechar" aria-label="Fechar" data-fechar className="mapa-det-fechar" />}
+        </div>
+        <h2 ref={titulo} tabIndex={-1} className="mapa-det-tit">{sel.sigla} · {nome}</h2>
+        <div className="mapa-det-estado">
+          <Pill tom={e}>{LOOK[e].rotulo}{simulado ? ' (simulação)' : ''}</Pill>
+          {calc.motivo[sel.id] && <p className="mapa-motivo">{calc.motivo[sel.id]}</p>}
+        </div>
+        <p className="mapa-trilha">{fraseTrilha(sel.id, state.status)}</p>
+        {sel.optativa && cursando && !state.disciplinas[sel.id]?.nome && (
+          <Link className="mapa-link" to={`/disciplinas/${sel.id}`}>Dar nome a esta optativa</Link>
+        )}
+        {historico.length > 0 && (
+          <div className="mapa-hist">
+            <p className="mapa-hist-ult">{historico[0]}</p>
+            {historico.slice(1).map((h) => <p key={h} className="mapa-hist-antes">Antes: {h}</p>)}
+          </div>
+        )}
       </div>
-      <div className="mapa-sel-grupo">
-        <h3>Requer</h3>
-        <div className="mapa-chips">{pre.length ? pre.map(chip) : <span className="mapa-vazio">Nenhum</span>}</div>
+      {modo !== 'folha' && (
+        <div className="mapa-det-marcar">
+          <h3 className="t-eyebrow">Marcar como</h3>
+          <Marcar id={sel.id} onMarcar={onMarcar} />
+        </div>
+      )}
+      {temNotas && (
+        <p className="mapa-dica">
+          Terminou {siglaMateria(state, sel.id)}? Para guardar as notas no histórico, <Link className="mapa-link" to="/ajustes">encerre o semestre em Ajustes</Link>.
+        </p>
+      )}
+      <div className="mapa-det-rel">
+        <h3 className="t-eyebrow">{modo === 'topo' ? 'Requer' : 'Pré-requisitos'}</h3>
+        {lista(sel.preReqs.map((p) => materia(p)).filter((m): m is Materia => !!m), 'Nenhum')}
       </div>
-      <div className="mapa-sel-grupo">
-        <h3>Libera</h3>
-        <div className="mapa-chips">{deps.length ? deps.map(chip) : <span className="mapa-vazio">Nada</span>}</div>
+      <div className="mapa-det-rel">
+        <h3 className="t-eyebrow">Libera</h3>
+        {lista(dependentes(sel.id), 'Não é pré-requisito de nenhuma')}
       </div>
-      <div className="mapa-sel-acoes">{marcar}</div>
     </section>
   )
 }

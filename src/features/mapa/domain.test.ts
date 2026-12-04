@@ -2,7 +2,10 @@ import { CURRICULO } from '@/data/curriculo'
 import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from '@/domain/types'
 import { marcar, mudarVisao } from './actions'
-import { ancestrais, arestas, calcular, dependentes, fraseTrilha, LANES, LAYOUT, relacoes, tracado } from './domain'
+import {
+  ancestrais, arestas, avisoAoMarcar, calcular, dependentes, FAIXA_DE, fraseTrilha, LANES, LAYOUT, liberadasPelaSimulacao,
+  POS_AREA, POS_FASE, relacoes, simularAprovacao, textoDados, tracado, vizinho,
+} from './domain'
 
 const seed = () => criarEstadoExemplo().status
 const com = (extra: AppState['status']) => ({ ...seed(), ...extra })
@@ -118,14 +121,14 @@ describe('layout da visão área', () => {
     expect(ids.sort()).toEqual(CURRICULO.map((c) => c.id).sort())
     const posicoes = Object.values(LAYOUT.pos).map((p) => `${p.l},${p.t}`)
     expect(new Set(posicoes).size).toBe(CURRICULO.length)
-    expect(LAYOUT.pos.AGT).toEqual({ l: 148, t: 46 })
-    expect(LAYOUT.pos.TEG.l).toBe(148 + 3 * 104)
+    expect(LAYOUT.pos.AGT).toEqual({ l: 126, t: 46 })
+    expect(LAYOUT.pos.TEG.l).toBe(126 + 3 * 90)
     expect(LAYOUT.faixas).toHaveLength(6)
-    expect(LAYOUT.largura).toBe(1084)
+    expect(LAYOUT.largura).toBe(938) // cabe em 1280 px (conteúdo ~950 px)
   })
 
   it('traçado reto na mesma linha e em cotovelo entre linhas, com seta', () => {
-    expect(tracado(LAYOUT.pos.AGT, LAYOUT.pos.LPG)).toEqual({ d: 'M236 66H246', seta: '245,61 252,66 245,71' })
+    expect(tracado(LAYOUT.pos.AGT, LAYOUT.pos.LPG)).toEqual({ d: 'M204 68H210', seta: '209,63 216,68 209,73' })
     expect(tracado(LAYOUT.pos.EDA1, LAYOUT.pos.TEG).d).toMatch(/^M\d+ \d+H\d+V\d+H\d+$/)
   })
 })
@@ -138,5 +141,108 @@ describe('actions', () => {
     expect(t.prefs.mapa).toBe('area')
     expect(s.status.TEG).toBe('none')
     expect(s.prefs.mapa).toBe('fase')
+  })
+})
+
+describe('simulação de aprovação (M4)', () => {
+  it('trata "cursando" como "cursei" sem mexer no status original', () => {
+    const status = com({ EDA1: 'doing' })
+    const sim = simularAprovacao(status)
+    expect(sim.EDA1).toBe('done')
+    expect(sim.MFO).toBe('done')
+    expect(sim.TEG).toBe('none')
+    expect(status.EDA1).toBe('doing')
+    expect(Object.values(sim)).not.toContain('doing')
+  })
+
+  it('lista o que sai de "ainda não pode" para "pode cursar"', () => {
+    const status = com({ EDA1: 'doing' })
+    const liberadas = liberadasPelaSimulacao(calcular(status), calcular(simularAprovacao(status)))
+    expect(liberadas).toContain('TEG')
+    expect(liberadas).not.toContain('EDA1') // a própria cursando não conta como liberada
+    expect(liberadasPelaSimulacao(calcular({}), calcular(simularAprovacao({})))).toEqual([])
+  })
+})
+
+describe('avisos ao marcar (M1, M2, M3)', () => {
+  const s = criarEstadoExemplo()
+
+  it('mesmo status ou matéria sem consequência: marca direto', () => {
+    expect(avisoAoMarcar(s, 'MFO', 'doing')).toBeNull()
+    expect(avisoAoMarcar(s, 'TEG', 'doing')).toBeNull() // pode cursar
+    expect(avisoAoMarcar(s, 'PFN', 'none')).toBeNull() // cursei → não cursei
+    expect(avisoAoMarcar({ ...s, status: { ...s.status, TEG: 'doing' } }, 'TEG', 'none')).toBeNull() // cursando sem dados
+  })
+
+  it('sair de "Cursando" conta aulas, entregas e avaliações, usa a sigla e lembra do encerramento quando há nota', () => {
+    const a = avisoAoMarcar(s, 'MFO', 'done')
+    expect(a).toEqual({
+      titulo: 'Tirar MFO de "Cursando"?',
+      texto: '2 aulas, 2 entregas e 4 avaliações saem de Semana, Entregas e Notas. Ficam guardadas e voltam se você marcar Cursando de novo. '
+        + 'Para guardar as notas no histórico, encerre o semestre em Ajustes com MFO ainda em Cursando.',
+      botao: 'Marcar como Cursei',
+    })
+    expect(avisoAoMarcar(s, 'MFO', 'none')?.botao).toBe('Tirar de Cursando')
+  })
+
+  it('matéria só com avaliações (sem nota) também pergunta, sem falar do histórico', () => {
+    const t = { ...s, aulas: [], entregas: [], notas: { EDA2: [{ id: 'x', nome: 'P1', peso: 100, nota: null }] } }
+    const a = avisoAoMarcar(t, 'EDA2', 'none')
+    expect(a?.titulo).toBe('Tirar EDA II de "Cursando"?')
+    expect(a?.texto).toBe('1 avaliação sai de Semana, Entregas e Notas. Fica guardada e volta se você marcar Cursando de novo.')
+  })
+
+  it('"Cursando" numa matéria que ainda não pode: aviso brando com o motivo', () => {
+    expect(avisoAoMarcar(s, 'TCC1', 'doing')).toEqual({
+      titulo: 'TCC I ainda não pode ser cursada',
+      texto: 'Falta: MEP · Precisa de 120 créditos (você tem 84). Se você já conseguiu a matrícula, pode marcar mesmo assim.',
+      botao: 'Marcar mesmo assim',
+    })
+    expect(avisoAoMarcar(s, 'TCC1', 'done')).toBeNull() // só "Cursando" avisa
+    expect(avisoAoMarcar(s, 'OP1', 'doing')).toBeNull() // optativa: marcar é justamente escolher
+  })
+
+  it('optativa com nome próprio aparece pelo nome no título', () => {
+    const t = { ...s, status: { ...s.status, OP1: 'doing' as const }, notas: { OP1: [{ id: 'q', nome: 'P1', peso: 100, nota: 9 }] },
+      disciplinas: { OP1: { nome: 'Computação Quântica', professor: '', email: '', sala: '', links: [], anotacoes: '', faltas: 0, aulasPrevistas: null } } }
+    expect(avisoAoMarcar(t, 'OP1', 'done')?.titulo).toBe('Tirar Computação Quântica de "Cursando"?')
+  })
+
+  it('textoDados: singular, plural e zeros omitidos', () => {
+    expect(textoDados({ aulas: 1, entregas: 0, avaliacoes: 2 })).toBe('1 aula e 2 avaliações')
+    expect(textoDados({ aulas: 0, entregas: 1, avaliacoes: 0 })).toBe('1 entrega')
+    expect(textoDados({ aulas: 3, entregas: 2, avaliacoes: 1 })).toBe('3 aulas, 2 entregas e 1 avaliação')
+  })
+})
+
+describe('setas na grade (C8)', () => {
+  const fase = (f: number) => CURRICULO.filter((c) => c.fase === f).map((c) => c.id)
+
+  it('por fase: ↑/↓ dentro da fase, ←/→ para a fase vizinha na linha mais próxima; nas bordas fica onde está', () => {
+    const [f1, f2, f8, f9] = [fase(1), fase(2), fase(8), fase(9)]
+    expect(vizinho(POS_FASE, f1[0], 'ArrowDown')).toBe(f1[1])
+    expect(vizinho(POS_FASE, f1[1], 'ArrowUp')).toBe(f1[0])
+    expect(vizinho(POS_FASE, f1[0], 'ArrowRight')).toBe(f2[0])
+    expect(vizinho(POS_FASE, f2[0], 'ArrowLeft')).toBe(f1[0])
+    expect(vizinho(POS_FASE, f1[0], 'ArrowUp')).toBeNull()
+    expect(vizinho(POS_FASE, f1[0], 'ArrowLeft')).toBeNull()
+    expect(vizinho(POS_FASE, f1.at(-1)!, 'ArrowDown')).toBeNull() // fim da fase: não pula de coluna
+    expect(vizinho(POS_FASE, f8.at(-1)!, 'ArrowRight')).toBe(f9.at(-1)) // 9ª fase é mais curta: vai para a última
+    expect(vizinho(POS_FASE, 'TEG', 'Enter')).toBeNull()
+    expect(vizinho(POS_FASE, 'NAO-EXISTE', 'ArrowDown')).toBeNull()
+  })
+
+  it('por área: anda pela posição no diagrama', () => {
+    expect(vizinho(POS_AREA, 'AGT', 'ArrowRight')).toBe('LPG')
+    expect(vizinho(POS_AREA, 'AGT', 'ArrowDown')).toBe('ICD') // mesma fase, faixa de baixo
+    expect(vizinho(POS_AREA, 'TEG', 'ArrowRight')).toBe('CAL')
+  })
+
+  it('cada matéria tem posição nas duas grades e uma faixa', () => {
+    for (const c of CURRICULO) {
+      expect(POS_FASE[c.id]).toBeDefined()
+      expect(POS_AREA[c.id]).toBeDefined()
+      expect(FAIXA_DE[c.id]).toBeTruthy()
+    }
   })
 })

@@ -1,42 +1,84 @@
+// Aba Mapa da tela Curso — "o que já fiz e o que posso cursar?"; ação principal: marcar a matéria (Cursei / Cursando / Não cursei).
 import { useMemo, useState } from 'react'
-import type { Materia, StatusMateria } from '@/domain/types'
-import { dadosDaMateria, estaCursando, materia, siglaMateria } from '@/domain/selectors'
+import type { StatusMateria } from '@/domain/types'
+import { CURRICULO } from '@/data/curriculo'
+import { materia, siglaMateria } from '@/domain/selectors'
 import { useStore } from '@/store/store'
-import { confirmar } from '@/ui/feedback'
-import { Page as Pagina, PageHeader } from '@/ui/Page'
+import { Dialog } from '@/ui/Dialog'
+import * as feedback from '@/ui/feedback'
+import { Icon } from '@/ui/Icon'
 import { Segmented } from '@/ui/Segmented'
+import { nomeNoCurso } from '@/features/curso/domain'
 import { marcar, mudarVisao } from './actions'
-import { Creditos } from './Comuns'
-import { calcular } from './domain'
+import { Chave, Detalhe, Marcar, useEstreito } from './Comuns'
+import { avisoAoMarcar, calcular, liberadasPelaSimulacao, ROTULO_MARCA, simularAprovacao } from './domain'
 import { VisaoArea } from './VisaoArea'
 import { VisaoFase } from './VisaoFase'
 import './mapa.css'
 
-export default function Page() {
+const lista = (xs: string[]) => new Intl.ListFormat('pt-BR').format(xs)
+
+export default function Mapa() {
   const { state, update } = useStore()
   const [selId, setSelId] = useState('TEG') // compartilhada entre as visões
-  const calc = useMemo(() => calcular(state.status), [state.status])
-  /** Sair de "cursando" esconde aulas, entregas e notas da matéria nos outros módulos: avisa antes. */
+  const [simular, setSimular] = useState(false)
+  const [folha, setFolha] = useState(false)
+  const estreito = useEstreito()
+  const real = useMemo(() => calcular(state.status), [state.status])
+  const simulando = simular && real.contagem.doing > 0
+  const calc = useMemo(() => (simulando ? calcular(simularAprovacao(state.status)) : real), [simulando, state.status, real])
+  const sel = materia(selId) ?? CURRICULO[0]
+
+  /** Avisa quando há consequência (M1–M3), marca e oferece Desfazer. */
   const onMarcar = async (st: StatusMateria) => {
-    if (estaCursando(state, selId) && st !== 'doing') {
-      const { aulas, entregas, avaliacoes } = dadosDaMateria(state, selId)
-      if (aulas + entregas + avaliacoes > 0 && !(await confirmar(`Tirar ${siglaMateria(state, selId)} de "Cursando"?`,
-        `${aulas} aula(s), ${entregas} entrega(s) e ${avaliacoes} avaliação(ões) dela deixam de aparecer na Grade, em Entregas e em Notas. Os dados são mantidos se você voltar a marcar como Cursando.`, 'Tirar de Cursando'))) return
-    }
-    update(marcar(selId, st))
+    const antes = state.status[selId] ?? 'none'
+    if (antes === st) return
+    const aviso = avisoAoMarcar(state, selId, st)
+    if (aviso && !(await feedback.confirmar(aviso.titulo, aviso.texto, aviso.botao))) return
+    const id = selId
+    update(marcar(id, st))
+    feedback.toast(`${siglaMateria(state, id)} marcada como ${ROTULO_MARCA[st]}`, { acao: { rotulo: 'Desfazer', aoClicar: () => update(marcar(id, antes)) } })
   }
-  const props = {
-    sel: materia(selId) as Materia, calc, status: state.status,
-    onSelect: setSelId, onMarcar,
-  }
+  const selecionar = (id: string) => { setSelId(id); if (estreito) setFolha(true) }
+  const detalhe = (modo: 'lateral' | 'topo' | 'folha') =>
+    <Detalhe modo={modo} sel={sel} calc={calc} real={real} onSelect={setSelId} onMarcar={onMarcar} />
+  const props = { sel, calc, onSelect: selecionar }
+  const area = state.prefs.mapa === 'area'
+  const cursando = CURRICULO.filter((c) => state.status[c.id] === 'doing').map((c) => siglaMateria(state, c.id))
+  const liberadas = simulando ? liberadasPelaSimulacao(real, calc).map((id) => siglaMateria(state, id)) : []
+
   return (
-    <Pagina className="mapa">
-      <PageHeader olho={`Curso · ${state.prefs.mapa === 'area' ? 'por área' : 'por fase'}`} titulo="Mapa de matérias"
-        visoes={<Segmented rotulo="Visão do mapa" valor={state.prefs.mapa === 'area' ? 'area' : 'fase'}
+    <div className={simulando ? 'mapa mapa--simulando' : 'mapa'}>
+      <div className="mapa-barra">
+        <Segmented rotulo="Visão do mapa" valor={area ? 'area' : 'fase'}
           opcoes={[{ valor: 'fase', rotulo: 'Por fase' }, { valor: 'area', rotulo: 'Por área' }]}
-          onChange={(v) => update(mudarVisao(v))} />}
-        barra={<Creditos calc={calc} />} />
-      {state.prefs.mapa === 'area' ? <VisaoArea {...props} /> : <VisaoFase {...props} />}
-    </Pagina>
+          onChange={(v) => update(mudarVisao(v))} />
+        {real.contagem.doing > 0 && (
+          <Chave marcado={simular} onChange={setSimular}>Considerar as que estou cursando como concluídas</Chave>
+        )}
+      </div>
+      <div role="status" className="mapa-sim-aviso">
+        {simulando && (
+          <p className="mapa-sim">
+            <Icon nome="alerta" tamanho={18} />
+            <span>
+              <strong>Simulação.</strong> {lista(cursando)} {cursando.length === 1 ? 'conta' : 'contam'} como cursada{cursando.length === 1 ? '' : 's'}; seus dados não mudam.{' '}
+              {liberadas.length ? `Passam a poder cursar: ${lista(liberadas)}.` : 'Nenhuma matéria nova fica liberada.'}
+            </span>
+          </p>
+        )}
+      </div>
+      <div key={area ? 'area' : 'fase'} className="anim-visao mapa-visao">
+        {area
+          ? <VisaoArea {...props} painel={estreito ? null : detalhe('topo')} />
+          : <VisaoFase {...props} painel={estreito ? null : detalhe('lateral')} />}
+      </div>
+      {estreito && folha && (
+        <Dialog titulo={`${sel.sigla} · ${nomeNoCurso(state, sel.id)}`} ocultarTitulo className="mapa-folha"
+          onFechar={() => setFolha(false)} rodape={<Marcar id={sel.id} onMarcar={onMarcar} />}>
+          {detalhe('folha')}
+        </Dialog>
+      )}
+    </div>
   )
 }

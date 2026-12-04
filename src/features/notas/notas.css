@@ -1,119 +1,165 @@
-/* Notas — prefixo nt-, só tokens. Tabela (A), simulador (B) e "+ Lançar nota". */
-.nt-vazio { color: var(--ink-2) }
-.nt-erro { display: block; max-width: 200px; margin-top: var(--s-1); font: var(--t-small); font-weight: 500; color: var(--danger-fg) }
-.nt-erro--linha { flex-basis: 100%; max-width: none; margin: 0 }
+/* Notas — prefixo nt-, só tokens. Visão geral (linhas por risco), matéria (resumo + simulador + tabela) e diálogos. */
+.nt-visao { display: flex; flex-direction: column; gap: var(--s-5); min-width: 0 }
+/* visão geral ↔ matéria: só esmaece (transform quebraria o botão flutuante fixo do cabeçalho) */
+.page > .nt-visao { animation-name: aparece }
+.nt-vazio { max-width: 60ch; color: var(--ink-2) }
 
-/* Abas por matéria (A) */
-.nt-tabs { display: flex; gap: var(--s-1); border-bottom: 1px solid var(--line); overflow-x: auto }
-.nt-tab {
-  min-height: 44px; margin-bottom: -1px; padding: 0 var(--s-4); border: 0; border-bottom: 3px solid transparent; background: transparent;
-  color: var(--ink-2); font: var(--t-body); font-weight: 600; white-space: nowrap; transition: color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
+/* ---------- Visão geral: uma linha larga por matéria ---------- */
+.nt-lista { container-type: inline-size; margin: calc(-1 * var(--s-4)) 0 0; padding: 0; list-style: none }
+.nt-lista > li { border-bottom: 1px solid var(--line) }
+.nt-item {
+  display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(9rem, auto) minmax(12rem, 1.5fr) 8.5rem var(--s-5);
+  align-items: center; gap: var(--s-3) var(--s-6); margin: 0 calc(-1 * var(--s-3)); padding: var(--s-5) var(--s-3);
+  border-radius: var(--r-md); color: var(--ink); text-decoration: none; transition: background-color var(--d-1) var(--ease);
 }
-.nt-tab:hover { color: var(--ink) }
-.nt-tab[aria-selected=true] { border-bottom-color: var(--brand); color: var(--ink) }
+.nt-item:hover { background: var(--surface) }
+.nt-item-id { display: flex; align-items: center; gap: var(--s-3); min-width: 0 }
+.nt-item-nomes { display: flex; flex-direction: column; min-width: 0 }
+.nt-item-sigla { font: var(--t-h2); letter-spacing: -.01em }
+.nt-item-nome { overflow: hidden; font: var(--t-small); color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap }
+.nt-item-chave, .nt-chave { display: flex; flex-direction: column; font-variant-numeric: tabular-nums }
+.nt-chave-antes { font: var(--t-small); font-weight: 500; color: var(--ink-2) }
+.nt-chave-valor { color: var(--ink); white-space: nowrap }
+.nt-item-meio { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0 }
+.nt-item-frase { font: var(--t-small); color: var(--ink-2) }
+.nt-item-pill { justify-self: start }
+.nt-item-seta { color: var(--ink-3); transition: transform var(--d-1) var(--ease), color var(--d-1) var(--ease) }
+.nt-item:hover .nt-item-seta { color: var(--ink); transform: translateX(2px) }
 
-/* Tabela de avaliações (A) */
-.nt-avals { flex: 999 1 600px; min-width: 0 }
-.nt-avals h2 { margin-bottom: var(--s-3); font: var(--t-h2) }
-.nt-rolagem { position: relative; overflow-x: auto }
-.nt-tabela { width: 100%; min-width: 560px; border-collapse: collapse }
+@container (max-width: 47.99rem) {
+  .nt-item {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'id pill' 'chave chave' 'meio meio';
+    gap: var(--s-3); padding: var(--s-4) var(--s-3);
+  }
+  .nt-item-id { grid-area: id }
+  .nt-item-pill { grid-area: pill; justify-self: end }
+  .nt-item-chave { grid-area: chave; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2) }
+  .nt-item-meio { grid-area: meio }
+  .nt-item-seta { display: none }
+}
+
+/* ---------- Matéria ---------- */
+.nt-voltar {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: var(--s-1); min-height: 44px;
+  margin: calc(-1 * var(--s-3)) 0 calc(-1 * var(--s-4)) calc(-1 * var(--s-1)); padding: 0 var(--s-2) 0 0;
+  color: var(--ink-2); font-weight: 600; text-decoration: none; transition: color var(--d-1) var(--ease);
+}
+.nt-voltar:hover { color: var(--ink) }
+.nt-titulo { display: inline-flex; align-items: center; gap: var(--s-3) }
+.nt-titulo .mdot { width: var(--s-3); height: var(--s-3) }
+
+/* Resumo: número-chave à esquerda, simulador ao lado (empilha quando estreito) */
+.nt-resumo { display: flex; flex-wrap: wrap; gap: var(--s-5) var(--s-6); padding: var(--s-5) var(--s-6) }
+.nt-resumo-principal { flex: 1 1 18rem; min-width: 0; display: flex; flex-direction: column; gap: var(--s-3) }
+.nt-resumo-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3) }
+.nt-olho { color: var(--ink-3) }
+.nt-frase { font-weight: 600 }
+.nt-escala { position: relative; height: var(--s-4); margin-top: calc(-1 * var(--s-1)); font: var(--t-small); color: var(--ink-3) }
+.nt-escala span { position: absolute; top: 0 }
+.nt-escala span:nth-child(2) { left: 60%; color: var(--ink-2); transform: translateX(-50%) }
+.nt-escala span:nth-child(3) { right: 0 }
+.nt-secundario { font: var(--t-small); color: var(--ink-2) }
+.nt-secundario strong { font-weight: 600; color: var(--ink) }
+.nt-resumo .btn { align-self: flex-start }
+.nt-sim {
+  flex: 1 1 18rem; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); align-self: stretch; justify-content: center;
+  padding: var(--s-5); border-radius: var(--r-md); background: var(--surface-2);
+}
+.nt-sim--fora { color: var(--ink-2); font: var(--t-small) }
+.nt-sim-pergunta { font-weight: 500; color: var(--ink) }
+.nt-sim-pergunta strong { font-weight: 700 }
+.nt-sim input[type=range] { width: 100%; min-height: 44px; margin: 0 }
+.nt-sim-escala { display: flex; justify-content: space-between; margin-top: calc(-1 * var(--s-3)); font: var(--t-small); color: var(--ink-3) }
+.nt-sim-res { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); color: var(--ink-2) }
+.nt-sim-res strong { font: var(--t-h1); letter-spacing: -.02em; color: var(--ink) }
+@media (max-width: 599px) { .nt-resumo, .nt-sim { padding: var(--s-4) } }
+.nt-passa, .nt-nao-passa { display: inline-flex; align-items: center; gap: var(--s-1); font-weight: 600 }
+.nt-passa svg, .nt-nao-passa svg { align-self: center }
+.nt-passa { color: var(--ok-fg) }
+.nt-nao-passa { color: var(--danger-fg) }
+
+/* Avaliações: tabela que não parece formulário (valor é texto; vira campo no hover/foco) */
+.nt-avals { display: flex; flex-direction: column; gap: var(--s-3) }
+.nt-avals-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) }
+.nt-caixa { container-type: inline-size }
+.nt-tabela { width: 100%; border-collapse: collapse }
 .nt-tabela th {
-  padding: var(--s-3); border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap;
+  padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap;
   font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3);
 }
-.nt-tabela th:nth-child(2), .nt-tabela th:nth-child(4) { width: 110px }
-.nt-tabela th:nth-child(3) { width: 120px }
-.nt-tabela th:nth-child(5) { width: 96px }
-.nt-tabela th:nth-child(6) { width: 52px }
-.nt-tabela td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line) }
-.nt-tabela tr:last-child td { border-bottom: 0 }
-.nt-tabela td.nt-nome { font-weight: 600 }
-.nt-num { font-variant-numeric: tabular-nums }
-.nt-tabela .input { min-height: 40px; padding: 0 var(--s-3); font-variant-numeric: tabular-nums }
-.nt-in-peso { width: 80px }
-.nt-in-nota { width: 90px }
-.nt-st { font: var(--t-small); color: var(--ink-3) }
-.nt-st--ok { color: var(--ok-fg); font-weight: 600 }
+.nt-tabela th:nth-child(2), .nt-tabela th:nth-child(3) { width: 6.5rem }
+.nt-tabela th:nth-child(4) { width: 9rem }
+.nt-tabela th:nth-child(5) { width: 11rem }
+.nt-tabela th:nth-child(6) { width: calc(44px + var(--s-3)) }
+.nt-tabela td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); vertical-align: middle }
+.nt-tabela .nt-c-num { text-align: right }
+.nt-tabela td.nt-c-nome, .nt-tabela td[data-rotulo='Peso (%)'], .nt-tabela td[data-rotulo=Nota] { padding-inline: var(--s-1) }
+.nt-linha--erro td { border-bottom: 0 }
+.nt-linha-erro td { padding: 0 var(--s-3) var(--s-3) }
+.nt-linha-erro .field-erro + .field-erro { margin-top: var(--s-1) }
+
+.nt-campo {
+  width: 100%; min-height: 40px; padding: var(--s-2); border: 1px solid transparent; border-radius: var(--r-sm);
+  background: transparent; color: var(--ink); font: var(--t-body);
+  transition: border-color var(--d-1) var(--ease), background-color var(--d-1) var(--ease);
+}
+.nt-campo::placeholder { color: var(--ink-3); opacity: 1 }
+.nt-linha:hover .nt-campo, .nt-campo:hover { border-color: var(--line) }
+.nt-campo:hover { background: var(--surface) }
+.nt-campo:focus { border-color: var(--line-strong); background: var(--surface) }
+.nt-campo[aria-invalid=true] { border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger-fg) }
+.nt-campo--nome { font-weight: 600 }
+.nt-campo--num { width: calc(5ch + 2 * var(--s-2)); text-align: right; font-variant-numeric: tabular-nums }
+.nt-campo--nota { font-weight: 600 }
+.nt-data { display: block; padding: 0 var(--s-2); font: var(--t-small); color: var(--ink-3) }
+.nt-pontos { color: var(--ink-2) }
+.nt-sit { font: var(--t-small); font-weight: 500; white-space: nowrap }
+.nt-sit svg { margin-right: var(--s-1); vertical-align: -3px }
+.nt-sit--ok { color: var(--ok-fg) }
+.nt-sit--warn { color: var(--warn-fg) }
+.nt-sit--neutro { color: var(--ink-2) }
+.nt-c-acao { text-align: right }
 .nt-remover {
-  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-md);
-  background: transparent; color: var(--ink-2); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--ink-3); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
 }
 .nt-remover:hover { background: var(--danger-bg); color: var(--danger-fg) }
 
-/* Nova avaliação (A) */
-.nt-novo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px dashed var(--line-strong) }
-.nt-novo-nome { flex: 1 1 200px }
-.nt-novo-peso { width: 110px }
-.nt-aviso { margin-top: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--warn-bd); border-radius: var(--r-md); background: var(--warn-bg); color: var(--warn-fg); font: var(--t-small); font-weight: 500 }
-
-/* Resumo (A) e métricas (A/B) */
-.nt-lado { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-4) }
-.nt-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) }
-.nt-topo h2 { font: var(--t-h2) }
-.nt-metricas { display: flex; flex-wrap: wrap; gap: var(--s-5); margin-top: var(--s-4) }
-.nt-rot { font: var(--t-small); color: var(--ink-2) }
-.nt-valor { font: var(--t-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums }
-.nt-msg { margin-top: var(--s-3); font-weight: 600 }
-.nt-regra { background: var(--surface-2); border-color: transparent; color: var(--ink-2) }
-.nt-regra h2 { margin-bottom: var(--s-1); font: var(--t-body); font-weight: 700; color: var(--ink) }
-
-/* Barra 0–10 com marca em 6,0: o garantido cresce ao aparecer */
-.nt-barra { margin-top: var(--s-4) }
-.nt-trilho { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--line) }
-.nt-g, .nt-proj { position: absolute; left: 0; top: 0; height: 100%; border-radius: inherit; transform-origin: left; animation: cresce var(--d-3) var(--ease) backwards }
-.nt-g { background: var(--brand) }
-.nt-proj { background: color-mix(in srgb, var(--brand) 32%, var(--line)); animation-delay: 60ms }
-.nt-meta { position: absolute; left: 60%; top: -4px; width: 2px; height: calc(100% + 8px); margin-left: -1px; border-radius: 1px; background: var(--ink) }
-.nt-escala { position: relative; height: 18px; margin-top: 6px; font: var(--t-small); color: var(--ink-3); font-variant-numeric: tabular-nums }
-.nt-escala span { position: absolute; top: 0 }
-.nt-escala span:nth-child(1) { left: 0 }
-.nt-escala span:nth-child(2) { left: 60%; transform: translateX(-50%); color: var(--ink-2) }
-.nt-escala span:nth-child(3) { right: 0 }
-.nt-barra--sim { margin-top: 0 }
-.nt-barra--sim .nt-trilho { height: 12px }
-
-/* Cartões + simulador (B) */
-.nt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s-5); align-items: start }
-.nt-card { display: flex; flex-direction: column; gap: var(--s-4) }
-.nt-card .nt-topo { align-items: flex-start }
-.nt-card .nt-topo h2 { font: var(--t-h1) }
-.nt-sub { font: var(--t-small); color: var(--ink-2) }
-.nt-card .nt-metricas { margin-top: 0 }
-.nt-valor--parcial { color: var(--ink-2) }
-.nt-card .nt-msg { margin: 0 }
-.nt-card .btn { align-self: flex-start }
-.nt-sim { padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2) }
-.nt-sim .field { gap: var(--s-2); color: var(--ink) }
-.nt-sim input[type=range] { width: 100%; min-height: 24px; margin: 0; accent-color: var(--brand) }
-.nt-proj-linha { display: block; margin-top: var(--s-2); font: var(--t-small) }
-.nt-ok { color: var(--ok-fg) }
-.nt-bad { color: var(--danger-fg) }
-.nt-itens { margin: 0; padding: 0; list-style: none }
-.nt-itens li { display: flex; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--line); font: var(--t-small) }
-.nt-pend { color: var(--ink-3) }
-.nt-lanc { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums }
-
-/* "+ Lançar nota" */
-.nt-lancar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); animation: entra-rota var(--d-2) var(--ease) backwards }
-.nt-lancar-aval { flex: 1 1 240px }
-.nt-lancar-nota { width: 140px }
-
-/* Celular: cada avaliação vira um bloco (nome + remover; peso e nota; pontos e situação), sem rolagem lateral */
-@media (max-width: 599px) {
-  .nt-avals { padding: var(--s-4) }
-  .nt-tabela { min-width: 0 }
+/* Estreito: cada avaliação vira um bloco legível (nome + remover; peso, nota e pontos; situação) */
+@container (max-width: 37.49rem) {
   .nt-tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-  .nt-tabela tbody tr { display: grid; grid-template-columns: 1fr 1fr 40px; align-items: center; gap: var(--s-1) var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line) }
-  .nt-tabela tbody tr:last-child { border-bottom: 0 }
-  .nt-tabela td { display: block; padding: 0; border: 0 }
-  .nt-tabela td:nth-child(1) { grid-column: 1 / 3 }
-  .nt-tabela td:nth-child(6) { grid-column: 3; grid-row: 1 }
-  .nt-tabela td:nth-child(2), .nt-tabela td:nth-child(3) { grid-row: 2 }
-  .nt-tabela td:nth-child(2)::before, .nt-tabela td:nth-child(3)::before { display: block; margin-bottom: 4px; font: var(--t-small); font-weight: 500; color: var(--ink-2) }
-  .nt-tabela td:nth-child(2)::before { content: 'Peso (%)' / '' }
-  .nt-tabela td:nth-child(3)::before { content: 'Nota (0–10)' / '' }
-  .nt-tabela td:nth-child(4), .nt-tabela td:nth-child(5) { grid-row: 3; font: var(--t-small) }
-  .nt-tabela td:nth-child(4)::before { content: 'Pontos: ' / ''; color: var(--ink-2) }
-  .nt-tabela .nt-in-peso, .nt-tabela .nt-in-nota { width: 100% }
-  .nt-novo-peso { width: auto; flex: 1 1 100px }
+  .nt-tabela tbody tr.nt-linha {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+    grid-template-areas: 'nome nome nome acao' 'peso nota pontos .' 'sit sit sit .';
+    align-items: start; gap: var(--s-2) var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line);
+  }
+  .nt-tabela tbody tr.nt-linha--erro { border-bottom: 0 }
+  .nt-tabela tr.nt-linha td { display: block; padding: 0; border: 0; text-align: left }
+  .nt-tabela td.nt-c-nome { grid-area: nome }
+  .nt-tabela td[data-rotulo='Peso (%)'] { grid-area: peso }
+  .nt-tabela td[data-rotulo=Nota] { grid-area: nota }
+  .nt-tabela td.nt-pontos { grid-area: pontos }
+  .nt-tabela tr.nt-linha td.nt-sit { grid-area: sit; padding-left: var(--s-2) }
+  .nt-tabela td.nt-c-acao { grid-area: acao }
+  .nt-tabela td[data-rotulo]::before {
+    content: attr(data-rotulo) / ''; display: block; padding-left: var(--s-2);
+    font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3);
+  }
+  .nt-tabela td.nt-pontos { padding: 0 var(--s-2); line-height: 40px }
+  .nt-tabela td.nt-pontos::before { line-height: normal; padding-left: 0 }
+  .nt-campo--num { text-align: left }
+  .nt-tabela tr.nt-linha-erro { display: block; border-bottom: 1px solid var(--line) }
+  .nt-tabela tr.nt-linha-erro td { display: block; padding: 0 0 var(--s-3) var(--s-2); border: 0 }
 }
+
+.nt-rodape { padding-top: var(--s-4); border-top: 1px solid var(--line); font: var(--t-small); color: var(--ink-2) }
+.nt-faltas--warn { color: var(--warn-fg); font-weight: 600 }
+.nt-faltas--danger { color: var(--danger-fg); font-weight: 600 }
+
+/* ---------- Diálogos ---------- */
+.nt-form { display: flex; flex-direction: column; gap: var(--s-4) }
+.nt-in-peso, .nt-in-nota { max-width: 10rem; font-variant-numeric: tabular-nums }
+.nt-dlg-texto { color: var(--ink-2) }
+.nt-pesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--s-4) }
+.nt-soma { font: var(--t-small); font-weight: 500; color: var(--warn-fg) }
+.nt-soma--ok { color: var(--ok-fg) }

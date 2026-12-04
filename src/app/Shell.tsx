@@ -35,6 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
     const nome = NOME_DA_ROTA[secao]
     document.title = nome ? `${nome} · Organizador CC` : 'Organizador CC'
   }, [secao])
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // lista → detalhe não herda a rolagem da tela anterior
 
   const alternarTema = () => {
     const aplicar = () => flushSync(() => update((s) => ({ ...s, prefs: { ...s.prefs, tema: escuro ? 'claro' : 'escuro' } })))
