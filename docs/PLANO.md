@@ -56,7 +56,8 @@ Push/notificações, upload de arquivos, editor rico, editor visual de currícul
 | 2 | Sincronização segura com a nuvem (`rev`, pendências, somente leitura, conta) + SQL versionado | a fazer |
 | 3 | Design system novo + casca (navegação, tema) | a fazer |
 | 4 | Telas em paralelo: Hoje · Semana · Entregas · Notas · Disciplinas · Curso · Semestre/Dados | a fazer |
-| 5 | Integração, auditoria independente, QA no navegador, refinamento, docs | a fazer |
+| 5 | Integração e passe `/unslop` em todas as telas (pedido do dono em 04/12) | a fazer |
+| 6 | Auditoria independente, QA no navegador, refinamento, docs | a fazer |
 
 ## Dependem do dono do repositório (não posso fazer por você)
 - Rodar os SQL de `supabase/migrations/` no painel do Supabase, na ordem indicada em `docs/LOGIN.md`.
