@@ -21,3 +21,4 @@ Dependências: contrato `notas` (somente append de Avaliacao). Não importa de `
 - `Entrega` ganhou `etapa?` e `ordem?` (opcionais, compatíveis com dados salvos). Novas ações: `editar`, `remover`, `mover`. Excluir entrega não apaga a avaliação/nota em Notas.
 - Confirmações e avisos passam por `src/ui/feedback.ts` (SweetAlert2); sem `window.confirm`.
 - Shortcut: listas fixas (sem criar/renomear listas) e arrastar só com mouse; no toque/teclado usa-se "Mover para" no detalhe do cartão.
+- **Dados v2 (equipe de Arquitetura/Dados):** `Entrega.ordem` saiu; o quadro sempre ordena por data/hora (`porPrazo`, sem hora = fim do dia) e arrastar só troca a coluna (`mover(id, coluna)`). `alternarEntregue` saiu (código morto). Prova passada sem marcar fica em "aguardando nota", não em "Atrasadas". Tipo `Estudo` existe no modelo (nunca vale nota) mas ainda não está no formulário/filtros (`TIPOS`).
