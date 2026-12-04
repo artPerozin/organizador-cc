@@ -17,3 +17,12 @@ Dependências: lê `entregas` (contrato fixo). Não importa de `features/entrega
 - Tons dos blocos: os 3 cinzas do wireframe pela ordem da primeira aula da semana (MFO, COM, EDA II), em ciclo. `#D4D4D8` não é token → `color-mix` de tokens (pedido aberto).
 - Botões ‹ › com 40 px (wireframe: 32/36) por RNF-1. A linha "agora" atualiza a cada 30 s. O nome acessível do mini calendário leva o ano ("Calendário de dezembro 2026"; o wireframe diz "Calendário de dezembro").
 - Testes de UI usam `vi.useFakeTimers({ shouldAdvanceTime: true })`: o `asyncWrapper` do Testing Library espera um `setTimeout(0)` real e trava com timers 100 % falsos do Vitest.
+
+## v2 (equipe de tela Semana + Entregas, 2026-12) — substitui as decisões acima onde conflitam
+- **Visões:** só Grade | Agenda (`prefs.semana`). Mês e `Mes.tsx` saíram; `prefs.semanaPeriodo` deixou de ser lido. Abaixo de 900 px abre sempre na Agenda, rolada até hoje; no desktop a Agenda traz "hoje" à vista (`block: 'nearest'`).
+- **Semana inicial:** no domingo abre a semana seguinte (`semanaInicial`). Olho "2026/2 · semana N" (ISO). Título "Semana".
+- **Grade:** horas = faixa das aulas visíveis ±1 h (vazia 08–18, `faixaHoras`); Seg–Sáb, Dom só com item; aulas sobrepostas em colunas (`emColunas`, encostar não sobrepõe). Bloco: sigla + hora (mono) + sala, faixa da cor da matéria, sem ícones; encerrada atenuada por cor. Nome acessível explícito (`aria-label`) nos blocos, chips e itens da agenda — spans em linha juntariam "MFO08:00".
+- **Diálogo único da aula** (`DialogoAula`): criar/editar; "Faltei hoje" (ou "Faltei em Seg 30/11") só para aula de hoje ou já passada **nesta semana**; toast com Desfazer (`registrarFalta ±1`). Sala deixou de ser obrigatória (vazia herda a da ficha). Sobreposição não bloqueia: aviso dentro do diálogo. Horário padrão = 1º livre da matéria no dia (`horarioLivre`), que segue a troca de matéria/dia até a pessoa mexer na hora.
+- **Período do semestre** saiu da tela (vai para Ajustes; `definirSemestre`/`validarSemestre` ficaram exportados). A regra continua: aulas só dentro do período e aviso "Fora do período do semestre" na barra.
+- **Botão "Nova aula"** (o briefing diz "+ Aula"): o ícone já é o "+"; texto com verbo, como "Nova entrega".
+- **Mini calendário:** Seg–Dom; cada semana é um botão (leva a ela) com `aria-current` na navegada; remonta com a semana (acompanha a navegação). Ponto neutro = entrega pendente; vermelho = atrasada.

@@ -1,8 +1,9 @@
 import { criarEstadoExemplo } from '@/data/seed'
 import type { Entrega } from '@/domain/types'
 import {
-  atrasadas, estaAtrasada, filtrar, grupoDe, NOVA_AVALIACAO, ordenar, pendentes, proximos7Dias, RASCUNHO_VAZIO, rotulo, rotuloCurto,
-  subPainel, textoAtrasadas, textoPendentes, textoRelativo, validar,
+  atrasadas, avaliacaoSugerida, dataCompleta, estadoDe, estaAtrasada, filtrar, grupoDe, lerPeso, linkNotas, NOVA_AVALIACAO, ordenar,
+  pendentes, porColuna, proximos7Dias, RASCUNHO_VAZIO, rascunhoDe, rascunhoNovo, rotulo, rotuloFiltro, textoAtrasadas, textoContexto,
+  textoPendentes, textoRelativo, validar,
 } from './domain'
 
 const HOJE = '2026-12-02' // quarta; semana Seg 30/11 – Dom 06/12
@@ -10,7 +11,7 @@ const s = criarEstadoExemplo()
 const por = (id: string) => s.entregas.find((e) => e.id === id)!
 const com = (p: Partial<Entrega>): Entrega => ({ ...por('e2'), ...p })
 
-describe('grupoDe (RF-E2)', () => {
+describe('grupoDe (RF-E2, usado pela tela Hoje)', () => {
   it('seed com hoje = 02/12/2026', () => {
     expect(s.entregas.map((e) => [e.id, grupoDe(e, HOJE)])).toEqual([
       ['e1', 'atrasada'], ['e2', 'semana'], ['e3', 'semana'], ['e4', 'proxima'], ['e5', 'proxima'], ['e6', 'proxima'], ['e7', 'entregue'],
@@ -21,94 +22,121 @@ describe('grupoDe (RF-E2)', () => {
     expect(grupoDe(com({ data: '2026-12-06' }), HOJE)).toBe('semana')
     expect(grupoDe(com({ data: '2026-12-07' }), HOJE)).toBe('proxima')
     expect(grupoDe(com({ data: '2026-12-01' }), HOJE)).toBe('atrasada')
-  })
-  it('hoje no domingo: semana ainda é Seg–Dom (não começa no domingo)', () => {
-    expect(grupoDe(com({ data: '2026-12-06' }), '2026-12-06')).toBe('semana')
-    expect(grupoDe(com({ data: '2026-12-07' }), '2026-12-06')).toBe('proxima')
-    expect(grupoDe(com({ data: '2026-11-30' }), '2026-12-06')).toBe('atrasada')
-  })
-  it('entregue vence atrasada', () => {
     expect(grupoDe(com({ data: '2026-11-01', entregue: true }), HOJE)).toBe('entregue')
   })
 })
 
-describe('prova passada não marcada: aguardando nota, não atrasada', () => {
+describe('estado e textos da entrega', () => {
   const prova = com({ id: 'p', tipo: 'Prova', data: '2026-12-01' })
-  it('não conta como atrasada em grupos, selos, banner e relativo', () => {
+
+  it('estado: entregue > aguardando nota (prova passada) > atrasada > pendente', () => {
+    expect(s.entregas.map((e) => estadoDe(e, HOJE))).toEqual(['atrasada', 'pendente', 'pendente', 'pendente', 'pendente', 'pendente', 'entregue'])
+    expect(estadoDe(prova, HOJE)).toBe('aguardando')
+    expect(estadoDe({ ...prova, entregue: true }, HOJE)).toBe('entregue')
+    expect(estadoDe(com({ tipo: 'Prova', data: HOJE }), HOJE)).toBe('pendente') // prova de hoje ainda não "aguarda"
+    expect(estadoDe(com({ tipo: 'Trabalho', data: '2026-12-01' }), HOJE)).toBe('atrasada')
+  })
+
+  it('prova passada não conta como atrasada', () => {
     expect(estaAtrasada(prova, HOJE)).toBe(false)
-    expect(grupoDe(prova, HOJE)).toBe('aguardando')
-    expect(textoRelativo(prova, HOJE)).toBe('aguardando nota')
     expect(atrasadas([...s.entregas, prova], HOJE).map((e) => e.id)).toEqual(['e1'])
   })
-  it('trabalho passado continua atrasado; prova de hoje ou futura segue normal', () => {
-    expect(estaAtrasada(com({ tipo: 'Trabalho', data: '2026-12-01' }), HOJE)).toBe(true)
-    expect(grupoDe(com({ tipo: 'Prova', data: HOJE }), HOJE)).toBe('semana')
-  })
-})
 
-describe('pendentes e ordem (RF-E1)', () => {
-  it('"6 pendentes" no seed; rótulo "Título · SIGLA"', () => {
-    expect(rotulo(por('e1'))).toBe('Lista 5 · EDA II')
-    expect(textoPendentes(pendentes(s.entregas))).toBe('6 pendentes')
-    expect(textoPendentes(1)).toBe('1 pendente')
-  })
-  it('ordena por data e hora; sem hora = fim do dia', () => {
-    const es = [com({ id: 'b', data: '2026-12-03', hora: '23:59' }), com({ id: 'a', data: '2026-12-03', hora: '08:00' }), com({ id: 'c', data: HOJE, hora: '' }), com({ id: 'd', data: '2026-12-03', hora: '' })]
-    expect(ordenar(es).map((e) => e.id)).toEqual(['c', 'a', 'b', 'd'])
-  })
-})
-
-describe('filtrar (RF-E5)', () => {
-  it('por tipo, por matéria e combinados', () => {
-    expect(filtrar(s.entregas, 'Todos', '')).toHaveLength(7)
-    expect(filtrar(s.entregas, 'Prova', '').map((e) => e.id)).toEqual(['e3', 'e5', 'e6'])
-    expect(filtrar(s.entregas, 'Todos', 'COM').map((e) => e.id)).toEqual(['e4', 'e6'])
-    expect(filtrar(s.entregas, 'Lista', 'EDA2').map((e) => e.id)).toEqual(['e1', 'e2'])
-    expect(filtrar(s.entregas, 'Trabalho', 'MFO')).toEqual([])
-  })
-})
-
-describe('textos do item (RF-E4)', () => {
-  it('relativo: atrasada há N dias, amanhã, em N dias, entregue', () => {
+  it('relativo: atrasada há N dias, hoje, amanhã, em N dias, aguardando nota, entregue', () => {
     expect(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'].map((id) => textoRelativo(por(id), HOJE))).toEqual(
       ['atrasada há 2 dias', 'amanhã', 'em 2 dias', 'em 5 dias', 'em 8 dias', 'em 12 dias', 'entregue'])
     expect(textoRelativo(com({ data: HOJE }), HOJE)).toBe('hoje')
     expect(textoRelativo(com({ data: '2026-12-01' }), HOJE)).toBe('atrasada há 1 dia')
+    expect(textoRelativo(prova, HOJE)).toBe('aguardando nota')
   })
-  it('chip do calendário abrevia Trabalho', () => {
-    expect(rotuloCurto(por('e4'))).toBe('Trab. 2 · COM')
-    expect(rotuloCurto(por('e3'))).toBe('Prova 2 · MFO')
-    expect(rotuloCurto(com({ titulo: 'Trabalhosa' }))).toBe('Trabalhosa · EDA II')
+
+  it('data completa secundária; sem hora some; ano quando não é o de hoje', () => {
+    expect(dataCompleta(por('e1'), HOJE)).toBe('Seg 30/11 · 23:59')
+    expect(dataCompleta(por('e7'), HOJE)).toBe('Sex 27/11')
+    expect(dataCompleta(com({ data: '2027-01-04', hora: '' }), HOJE)).toBe('Seg 04/01/2027')
+  })
+
+  it('rótulo "Título · SIGLA" (optativa com o nome próprio) e link para Notas', () => {
+    expect(rotulo(s, por('e1'))).toBe('Lista 5 · EDA II')
+    const t = criarEstadoExemplo()
+    t.disciplinas.OP1 = { nome: 'Visão Computacional', professor: '', email: '', sala: '', links: [], anotacoes: '', faltas: 0, aulasPrevistas: null }
+    expect(rotulo(t, com({ materiaId: 'OP1' }))).toBe('Lista 6 · Visão Computacional')
+    expect(linkNotas('EDA2')).toBe('#/notas?m=EDA2')
+  })
+
+  it('contexto do cabeçalho: zeros somem; nada pendente = "Tudo entregue"; vazio = ""', () => {
+    expect(textoContexto(s.entregas, HOJE)).toBe('6 pendentes · 1 atrasada')
+    expect(textoContexto([...s.entregas, prova], HOJE)).toBe('7 pendentes · 1 atrasada · 1 aguardando nota')
+    expect(textoContexto([por('e7')], HOJE)).toBe('Tudo entregue')
+    expect(textoContexto([], HOJE)).toBe('')
+    expect([textoPendentes(pendentes(s.entregas)), textoPendentes(1), textoAtrasadas(1), textoAtrasadas(3)])
+      .toEqual(['6 pendentes', '1 pendente', '1 atrasada', '3 atrasadas'])
   })
 })
 
-describe('calendário (RF-E7)', () => {
-  it('próximos 7 dias = 03/12, 04/12, 07/12 no seed; inclui hoje; exclui entregues e dia 8', () => {
+describe('filtros (iguais nas duas visões)', () => {
+  it('por tipo, por matéria e combinados; Estudo é filtrável', () => {
+    expect(filtrar(s.entregas, 'Todos', '')).toHaveLength(7)
+    expect(filtrar(s.entregas, 'Prova', '').map((e) => e.id)).toEqual(['e3', 'e5', 'e6'])
+    expect(filtrar(s.entregas, 'Todos', 'COM').map((e) => e.id)).toEqual(['e4', 'e6'])
+    expect(filtrar(s.entregas, 'Lista', 'EDA2').map((e) => e.id)).toEqual(['e1', 'e2'])
+    expect(filtrar([...s.entregas, com({ id: 'x', tipo: 'Estudo' })], 'Estudo', '').map((e) => e.id)).toEqual(['x'])
+    expect(['Todos', 'Lista', 'Trabalho', 'Prova', 'Estudo'].map((t) => rotuloFiltro(t as never)))
+      .toEqual(['Todos', 'Listas', 'Trabalhos', 'Provas', 'Estudo'])
+  })
+})
+
+describe('próximos 7 dias (calendário)', () => {
+  it('hoje até hoje+6, pendentes, por prazo', () => {
     expect(proximos7Dias(s.entregas, HOJE).map((e) => e.data)).toEqual(['2026-12-03', '2026-12-04', '2026-12-07'])
-    const es = [com({ id: 'h', data: HOJE }), com({ id: 'd7', data: '2026-12-09' }), com({ id: 'd8', data: '2026-12-10' }), com({ id: 'x', data: '2026-12-03', entregue: true })]
-    expect(proximos7Dias(es, HOJE).map((e) => e.id)).toEqual(['h', 'd7'])
-  })
-  it('linha auxiliar do painel como no artefato', () => {
-    expect(subPainel(por('e2'), s.notas, HOJE)).toBe('amanhã')
-    expect(subPainel(por('e3'), s.notas, HOJE)).toBe('em 2 dias · vale 30%')
-    expect(subPainel(por('e4'), s.notas, HOJE)).toBe('em 5 dias · vale 15%')
-  })
-  it('banner de atrasadas no singular e no plural', () => {
-    expect(textoAtrasadas(atrasadas(s.entregas, HOJE))).toEqual({ titulo: '1 atrasada:', lista: 'Lista 5 · EDA II (30/11)' })
-    const dois = atrasadas([...s.entregas, com({ id: 'z', titulo: 'Trabalho 9', materiaId: 'COM', data: '2026-12-01' })], HOJE)
-    expect(textoAtrasadas(dois)).toEqual({ titulo: '2 atrasadas:', lista: 'Lista 5 · EDA II (30/11), Trabalho 9 · COM (01/12)' })
+    const es = [com({ id: 'd6', data: '2026-12-08' }), com({ id: 'h', data: HOJE }), com({ id: 'd7', data: '2026-12-09' }), com({ id: 'x', data: '2026-12-03', entregue: true }), com({ id: 'ontem', data: '2026-12-01' })]
+    expect(proximos7Dias(es, HOJE).map((e) => e.id)).toEqual(['h', 'd6']) // 09/12 é o 8º dia; atrasada e entregue ficam fora
   })
 })
 
-describe('validar (RF-E6)', () => {
-  it('título, matéria, tipo e data obrigatórios', () => {
+describe('quadro', () => {
+  it('colunas por prazo (sem hora = fim do dia); Entregue com as mais recentes primeiro', () => {
+    const es = [com({ id: 'b', data: '2026-12-03', hora: '23:59' }), com({ id: 'a', data: '2026-12-03', hora: '08:00' }), com({ id: 'c', data: HOJE, hora: '' }), com({ id: 'd', data: '2026-12-03', hora: '' })]
+    expect(ordenar(es).map((e) => e.id)).toEqual(['c', 'a', 'b', 'd'])
+    const ents = [com({ id: 'v', data: '2026-11-01', entregue: true }), com({ id: 'n', data: '2026-11-20', entregue: true }), com({ id: 'f', etapa: 'fazendo' })]
+    expect(porColuna([...s.entregas, ...ents]).map((c) => [c.id, c.itens.map((e) => e.id)])).toEqual([
+      ['fazer', ['e1', 'e2', 'e3', 'e4', 'e5', 'e6']], ['fazendo', ['f']], ['entregue', ['e7', 'n', 'v']],
+    ])
+  })
+})
+
+describe('diálogo de entrega', () => {
+  const ok = { ...RASCUNHO_VAZIO, titulo: 'Lista 7', materiaId: 'MFO', tipo: 'Lista' as const, data: '2026-12-11' }
+
+  it('padrões da nova: Lista, hoje+7, 23:59; matéria do filtro e data do dia clicado', () => {
+    expect(rascunhoNovo(HOJE)).toEqual({ ...RASCUNHO_VAZIO, tipo: 'Lista', data: '2026-12-09', hora: '23:59' })
+    expect(rascunhoNovo(HOJE, { materiaId: 'COM', data: '2026-12-15' })).toMatchObject({ materiaId: 'COM', data: '2026-12-15' })
+    expect(rascunhoDe(por('e3'))).toMatchObject({ titulo: 'Prova 2', tipo: 'Prova', hora: '08:00', valeNota: true, avaliacao: 'mfo-p2' })
+  })
+
+  it('obrigatórios na ordem da tela; válido sem hora/observação', () => {
     expect(Object.keys(validar(RASCUNHO_VAZIO))).toEqual(['titulo', 'materiaId', 'tipo', 'data'])
     expect(validar({ ...RASCUNHO_VAZIO, titulo: '   ' }).titulo).toBe('Informe o título.')
-  })
-  it('válido sem hora/observação; nome exigido só ao criar avaliação com Vale nota', () => {
-    const ok = { ...RASCUNHO_VAZIO, titulo: 'Lista 7', materiaId: 'MFO', tipo: 'Lista' as const, data: '2026-12-11' }
     expect(validar(ok)).toEqual({})
-    expect(validar({ ...ok, valeNota: true, avaliacao: NOVA_AVALIACAO })).toEqual({ novaAvaliacao: 'Informe o nome da nova avaliação.' })
-    expect(validar({ ...ok, valeNota: false, avaliacao: NOVA_AVALIACAO })).toEqual({})
+  })
+
+  it('"Nova avaliação…" exige nome e peso (1–100, vírgula aceita) só com Vale nota e fora de Estudo', () => {
+    const nova = { ...ok, valeNota: true, avaliacao: NOVA_AVALIACAO }
+    expect(validar(nova)).toEqual({ novaAvaliacao: 'Informe o nome da nova avaliação.', pesoAvaliacao: 'Informe o peso, de 1 a 100%.' })
+    expect(validar({ ...nova, novaAvaliacao: 'Seminário', pesoAvaliacao: '12,5' })).toEqual({})
+    expect(['0', '101', 'abc', ' '].map((p) => validar({ ...nova, novaAvaliacao: 'X', pesoAvaliacao: p }).pesoAvaliacao)).toEqual(Array(4).fill('Informe o peso, de 1 a 100%.'))
+    expect(validar({ ...nova, valeNota: false })).toEqual({})
+    expect(validar({ ...nova, tipo: 'Estudo' })).toEqual({})
+    expect([lerPeso('20'), lerPeso(' 12,5 '), lerPeso(''), lerPeso('x')]).toEqual([20, 12.5, null, null])
+  })
+
+  it('avaliação sugerida: parecida com o tipo e livre (listas dividem); senão a primeira livre; senão nova', () => {
+    expect(avaliacaoSugerida(s, 'MFO', 'Lista')).toBe('mfo-listas')
+    expect(avaliacaoSugerida(s, 'MFO', 'Prova')).toBe(NOVA_AVALIACAO) // Prova 1 tem nota, Prova 2 é da e3
+    expect(avaliacaoSugerida(s, 'MFO', 'Prova', 'e3')).toBe('mfo-p2') // editando a própria e3
+    expect(avaliacaoSugerida(s, 'TEG', 'Lista')).toBe(NOVA_AVALIACAO)
+    const t = { ...s, entregas: s.entregas.filter((e) => e.id !== 'e4') }
+    expect(avaliacaoSugerida(t, 'COM', 'Trabalho')).toBe('com-t2')
+    expect(avaliacaoSugerida(t, 'COM', 'Lista')).toBe('com-t2') // nenhuma "Lista" em COM: a primeira livre
   })
 })

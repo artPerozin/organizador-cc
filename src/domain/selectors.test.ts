@@ -10,6 +10,8 @@ describe('selectors', () => {
     expect(textoPeso(e('e3'), s.notas)).toBe('vale 30%')
     expect(textoPeso(e('e6'), s.notas)).toBe('vale 35%')
     expect(textoPeso({ ...e('e3'), valeNota: false }, s.notas)).toBe('')
+    const a = s.notas[e('e3').materiaId].find((x) => x.id === e('e3').avaliacaoId)!
+    expect(textoPeso(e('e3'), { ...s.notas, [e('e3').materiaId]: [{ ...a, peso: 12.5 }] })).toBe('vale 12,5%')
   })
   it('entregas do dia e lookup', () => {
     expect(entregasDoDia(s, '2026-12-04').map((x) => x.id)).toEqual(['e3'])

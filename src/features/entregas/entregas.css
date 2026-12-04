@@ -1,7 +1,8 @@
-/* Entregas e provas — prefixo ent-, só tokens. Quadro, Calendário e formulário. */
-.ent-h1-sub { display: block; margin-top: var(--s-2); font: var(--t-body); color: var(--ink-2); letter-spacing: 0 }
+/* Entregas e provas — prefixo ent-, só tokens. Filtros, Quadro, Calendário e diálogo de entrega. */
 
-/* Barra secundária: filtros */
+/* ---------- Barra: navegação do mês e filtros ---------- */
+.ent-nav { display: flex; align-items: center; gap: var(--s-2) }
+.ent-mes { min-width: 13ch; font: var(--t-h2); font-family: var(--font-display); text-align: center }
 .ent-filtros { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5) }
 .ent-chips { display: flex; flex-wrap: wrap; gap: var(--s-2) }
 .ent-filtro {
@@ -12,111 +13,157 @@
 .ent-filtro:hover { color: var(--ink); border-color: var(--ink-2) }
 .ent-filtro[aria-pressed=true] { background: var(--brand); border-color: var(--brand); color: var(--on-brand) }
 .ent-materia { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; font: var(--t-small); font-weight: 500; color: var(--ink-2) }
-.ent-materia .input { min-width: 140px }
+.ent-materia .input { min-width: 148px }
+.ent-conta {
+  display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface);
+  color: var(--ink); font: var(--t-eyebrow); text-align: center; font-variant-numeric: tabular-nums;
+}
 
-/* Quadro: colunas fluidas que ocupam a largura */
-.ent-quadro { position: relative; display: grid; grid-template-columns: repeat(3, minmax(260px, 1fr)); gap: var(--s-4); align-items: start; overflow-x: auto; padding-bottom: var(--s-2) }
+/* ---------- Prazo relativo (cartão, painel, diálogo): o destaque do item ---------- */
+.ent-prazo { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font: var(--t-body); font-weight: 600; color: var(--ink) }
+.ent-prazo--atrasada, .ent-prazo--aguardando { padding: 0 var(--s-2); border-radius: var(--r-sm); border: 1px solid }
+.ent-prazo--atrasada { border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger-fg) }
+.ent-prazo--aguardando { border-color: var(--warn-bd); background: var(--warn-bg); color: var(--warn-fg) }
+.ent-prazo--entregue { color: var(--ok-fg) }
+
+/* ---------- Concluir: círculo que vira check ---------- */
+.ent-concluir { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ok-bd) }
+.ent-circ {
+  display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: var(--r-pill);
+  transition: background-color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
+}
+.ent-concluir:hover .ent-circ { border-color: var(--ok-bd); background: var(--ok-bg) }
+.ent-concluir--feito .ent-circ { border-color: var(--ok-bd); background: var(--ok-bd); color: var(--surface) }
+
+/* ---------- Quadro ---------- */
+.ent-quadro { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); align-items: start }
 .ent-col { min-width: 0; display: flex; flex-direction: column; padding: var(--s-3); border-radius: var(--r-lg); background: var(--surface-2); transition: box-shadow var(--d-1) var(--ease) }
 .ent-col--alvo { box-shadow: inset 0 0 0 2px var(--brand) }
-.ent-col h2 { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-1) var(--s-2) var(--s-3); font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2) }
-.ent-col h2 span { min-width: 22px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface); color: var(--ink); text-align: center; font-variant-numeric: tabular-nums }
+.ent-col-titulo { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-1) var(--s-2) var(--s-3); font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2) }
+.ent-faixa {
+  display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--danger-bd); border-radius: var(--r-md); background: var(--danger-bg); color: var(--danger-fg); font: var(--t-small); font-weight: 600;
+}
 .ent-cards { display: flex; flex-direction: column; gap: var(--s-2); margin: 0; padding: 0; list-style: none }
-.ent-card { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--sh-1); cursor: grab }
-.ent-card.ent-card--arrastando { opacity: .85; transform: rotate(2deg); box-shadow: var(--sh-2) }
+.ent-card {
+  position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--sh-1); cursor: grab;
+}
+.ent-card.inclinado { opacity: .85 }
+.ent-card-lado { grid-row: span 2; display: flex; flex-direction: column; align-items: center; padding-top: var(--s-2) }
+.ent-card-avancar { opacity: 0; transition: opacity var(--d-1) var(--ease) }
+.ent-card:hover .ent-card-avancar, .ent-card:focus-within .ent-card-avancar { opacity: 1 }
+@media (hover: none) { .ent-card-avancar { opacity: 1 } }
 .ent-card-corpo {
-  all: unset; box-sizing: border-box; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2);
-  padding: var(--s-3) var(--s-4) var(--s-4); border-radius: var(--r-md); cursor: pointer;
+  all: unset; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 6px;
+  padding: var(--s-3) var(--s-4) var(--s-4) 0; border-radius: var(--r-md); cursor: pointer;
 }
 .ent-card-corpo:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px }
-.ent-card-titulo { font: var(--t-body); font-weight: 600; color: var(--ink); overflow-wrap: anywhere }
-.ent-selos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3) }
-.ent-selo { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; font: var(--t-small); color: var(--ink-3); font-variant-numeric: tabular-nums }
-.ent-selo--materia { gap: 6px; font-weight: 600; color: var(--ink-2) }
-.ent-selo--atrasada, .ent-selo--ok { padding: 0 6px; border-radius: var(--r-sm); font-weight: 600 }
-.ent-selo--atrasada { background: var(--danger-bg); color: var(--danger-fg); box-shadow: inset 0 0 0 1px var(--danger-bd) }
-.ent-selo--ok { background: var(--ok-bg); color: var(--ok-fg); box-shadow: inset 0 0 0 1px var(--ok-bd) }
-.ent-marca { height: 44px; border: 2px dashed var(--brand); border-radius: var(--r-md); background: var(--brand-wash) }
-.ent-col-vazio { margin: var(--s-2) var(--s-2) var(--s-3); font: var(--t-small); color: var(--ink-3) }
+.ent-card-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 24px }
+.ent-card-mat { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: var(--t-small); font-weight: 600; color: var(--ink-2) }
+.ent-card-titulo { font: var(--t-h2); color: var(--ink); overflow-wrap: anywhere }
+.ent-card-data { font: var(--t-small); color: var(--ink-3); font-variant-numeric: tabular-nums }
+.ent-card-nota { justify-self: start; margin: calc(-1 * var(--s-3)) 0 var(--s-2) calc(-1 * var(--s-3)); color: var(--brand-ink) }
+.ent-col-vazio { margin: var(--s-1) var(--s-2) var(--s-2); font: var(--t-small); color: var(--ink-3) }
 .ent-add {
-  min-height: 44px; margin-top: var(--s-2); padding: 0 var(--s-3); border: 0; border-radius: var(--r-md); background: transparent;
-  color: var(--ink-2); font: var(--t-small); font-weight: 600; text-align: left;
+  display: flex; align-items: center; gap: var(--s-2); min-height: 44px; margin-top: var(--s-2); padding: 0 var(--s-3); border: 0;
+  border-radius: var(--r-md); background: transparent; color: var(--ink-2); font: var(--t-small); font-weight: 600; text-align: left;
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
 }
 .ent-add:hover { background: var(--surface); color: var(--ink) }
-.ent-novo-cartao { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--sh-1) }
-.ent-novo-cartao textarea.input { min-height: 0; resize: none }
+.ent-novo { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); padding: var(--s-3); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--sh-1) }
+.ent-novo textarea.input { min-height: 0; resize: none }
 .ent-novo-linha { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2) }
 .ent-novo-linha input { grid-column: 1 / -1 }
 .ent-novo-linha .input { min-width: 0 }
 .ent-novo-botoes { display: flex; align-items: center; gap: var(--s-2) }
-.ent-detalhe { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line) }
-.ent-detalhe .field { flex: 1 1 200px }
 
-/* Calendário */
-.ent-acoes { display: flex; align-items: center; gap: var(--s-2) }
-.ent-mes { min-width: 11ch; font: var(--t-h2); text-align: center }
-.ent-legenda { display: flex; flex-wrap: wrap; gap: var(--s-4); margin: 0 0 0 auto; padding: 0; list-style: none; font: var(--t-small); color: var(--ink-2) }
-.ent-legenda li { display: flex; align-items: center; gap: 6px }
-.ent-legenda li:has(.ent-chip) { display: none } /* tipo não tem cor: legenda de tipos não informa nada */
-.ent-amostra { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--danger-bd); background: var(--danger-bg) }
+/* ---------- Calendário ---------- */
 .ent-corpo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-5) }
-.ent-cal { position: relative; flex: 999 1 640px; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface) }
-.ent-cal table { width: 100%; min-width: 720px; border-collapse: collapse; table-layout: fixed }
+.ent-cal { position: relative; flex: 999 1 720px; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface) }
+.ent-cal table { width: 100%; min-width: 700px; border-collapse: collapse; table-layout: fixed }
 .ent-cal th { padding: var(--s-3); border-bottom: 1px solid var(--line); font: var(--t-eyebrow); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); text-align: left }
-.ent-cal td { height: 104px; padding: var(--s-2); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: top }
+.ent-cal td { height: 112px; padding: var(--s-2); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: top; transition: background-color var(--d-1) var(--ease) }
 .ent-cal td:last-child { border-right: 0 }
 .ent-cal tr:last-child td { border-bottom: 0 }
 .ent-cal td.ent-fora { background: var(--paper) }
-.ent-cal ul { margin: 0; padding: 0; list-style: none }
-.ent-dia { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font: var(--t-small); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
+.ent-cal td[aria-current=date] { background: var(--brand-wash) }
+.ent-cal td.ent-livre { cursor: pointer }
+.ent-cal td.ent-livre:hover { background: var(--surface-2) }
+.ent-cal ul { display: flex; flex-direction: column; gap: var(--s-1); margin: var(--s-1) 0 0; padding: 0; list-style: none }
+.ent-dia { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); font: var(--t-small); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums }
 .ent-fora .ent-dia { color: var(--ink-3); font-weight: 400 }
 .ent-dia--hoje { background: var(--brand); color: var(--on-brand) }
-.ent-chip.pill {
-  display: block; margin-top: 4px; padding: 2px 6px; border-radius: 6px; font: var(--t-small); font-weight: 500;
-  text-transform: none; letter-spacing: 0; color: var(--ink); background: var(--surface-2); border-color: var(--line);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.ent-chip {
+  all: unset; box-sizing: border-box; display: block; width: 100%; padding: var(--s-1) 6px; border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--surface); cursor: pointer; transition: border-color var(--d-1) var(--ease);
 }
-.ent-chip--atrasada.pill { background: var(--danger-bg); border-color: var(--danger-bd); color: var(--danger-fg); font-weight: 600 }
-.ent-chip--feita.pill { color: var(--ink-3); text-decoration: line-through }
-.ent-chip-btn { all: unset; display: block; width: 100%; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.ent-chip-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; border-radius: 4px }
+.ent-chip:hover { border-color: var(--line-strong) }
+.ent-chip:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px }
+.ent-chip-l1, .ent-chip-l2 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: var(--t-small) }
+.ent-chip-l1 { font-weight: 600; color: var(--ink) }
+.ent-chip-l1 .mdot { margin-right: 6px; vertical-align: 1px }
+.ent-chip-l2 { color: var(--ink-2); font-variant-numeric: tabular-nums }
+.ent-chip-l2 svg { margin-right: 3px; vertical-align: -2px }
+.ent-chip--atrasada { border-color: var(--danger-bd); background: var(--danger-bg) }
+.ent-chip--atrasada .ent-chip-l2 { color: var(--danger-fg); font-weight: 600 }
+.ent-chip--aguardando { border-color: var(--warn-bd); background: var(--warn-bg) }
+.ent-chip--aguardando .ent-chip-l2 { color: var(--warn-fg); font-weight: 600 }
+.ent-chip--entregue .ent-chip-l1 { color: var(--ink-3); text-decoration: line-through }
+.ent-chip--entregue .ent-chip-l2 { color: var(--ok-fg) }
 
-.ent-lado { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-5) }
-.ent-prox h2 { margin-bottom: var(--s-2) }
-.ent-prox ul { margin: 0; padding: 0; list-style: none }
-.ent-prox li { display: flex; flex-direction: column; gap: 4px; padding: var(--s-3) 0; border-top: 1px solid var(--line) }
-.ent-prox-topo { display: flex; align-items: center; gap: var(--s-2); font: var(--t-small); color: var(--ink-3) }
-.ent-prox-titulo { font-weight: 600 }
-.ent-prox-sub { font: var(--t-small); color: var(--ink-2) }
-.ent-prox-vazio { margin-top: var(--s-2); color: var(--ink-3) }
-.ent-banner { margin-top: var(--s-3); padding: var(--s-3); border: 1px solid var(--danger-bd); border-radius: var(--r-md); background: var(--danger-bg); color: var(--danger-fg); font: var(--t-small) }
+/* Painel lateral: atrasadas primeiro, depois próximos 7 dias */
+.ent-lado { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: var(--s-5); padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface) }
+.ent-lado-h { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2) }
+.ent-lado-h .ent-conta { background: var(--surface-2) }
+.ent-lado-h--atr { color: var(--danger-fg) }
+.ent-lado-vazio { color: var(--ink-3) }
+.ent-lp-lista { margin: 0; padding: 0; list-style: none }
+.ent-lp { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: var(--s-1); padding: var(--s-2) 0; border-top: 1px solid var(--line) }
+.ent-lp .ent-concluir { margin-left: calc(-1 * var(--s-2)) }
+.ent-lp-corpo { all: unset; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-1); border-radius: var(--r-sm); cursor: pointer }
+.ent-lp-corpo:hover .ent-lp-titulo { color: var(--brand-ink) }
+.ent-lp-corpo:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px }
+.ent-lp-corpo .ent-prazo { font: var(--t-small); font-weight: 600 }
+.ent-lp-titulo { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; transition: color var(--d-1) var(--ease) }
+.ent-lp-sub { font: var(--t-small); color: var(--ink-3); font-variant-numeric: tabular-nums }
 
-/* Formulário (modal do quadro e painel do calendário) */
-.ent-form h2 { margin-bottom: var(--s-4) }
-.ent-form form { display: flex; flex-direction: column; gap: var(--s-4) }
-.ent-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
-.ent-erro { font: var(--t-small); font-weight: 500; color: var(--danger-fg) }
+/* ---------- Diálogo de entrega ---------- */
+.ent-sit { display: flex; flex-direction: column; gap: var(--s-3); margin-bottom: var(--s-5); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2) }
+.ent-sit-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) }
+.ent-sit-texto { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0 }
+.ent-sit-data { font: var(--t-small); color: var(--ink-2); font-variant-numeric: tabular-nums }
+.ent-sit-acoes { display: flex; flex-wrap: wrap; gap: var(--s-2) }
+.ent-sit .seg { align-self: flex-start; background: var(--surface) }
+.ent-form { display: flex; flex-direction: column; gap: var(--s-4) }
 .ent-tipos { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0 }
 .ent-tipos legend { margin-bottom: 6px; padding: 0; font: var(--t-small); font-weight: 500; color: var(--ink-2) }
-.ent-tipos > div { display: flex; gap: var(--s-2) }
+.ent-tipos > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2) }
 .ent-radio {
-  flex: 1; display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3);
-  border: 1px solid var(--line-strong); border-radius: var(--r-md); font: var(--t-small); font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong); border-radius: var(--r-md); font: var(--t-small); font-weight: 600; color: var(--ink); cursor: pointer;
+  transition: background-color var(--d-1) var(--ease), border-color var(--d-1) var(--ease);
 }
 .ent-radio:has(input:checked) { border-color: var(--brand); background: var(--brand-wash); box-shadow: inset 0 0 0 1px var(--brand) }
-.ent-linha { display: flex; gap: var(--s-3) }
-.ent-campo--data { flex: 1.4 }
-.ent-campo--hora { flex: 1; min-width: 0 }
-.ent-nota { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-md); background: var(--surface-2) }
+.ent-radio:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px }
+.ent-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3) }
+.ent-linha:has(.ent-peso) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) }
+.ent-nota { display: flex; flex-direction: column; gap: var(--s-3); border-radius: var(--r-md) }
+.ent-nota:has(.ent-check input:checked) { padding: var(--s-1) var(--s-4) var(--s-4); background: var(--surface-2) }
 .ent-check { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; font: var(--t-small); font-weight: 600; color: var(--ink); cursor: pointer }
 .ent-check input { width: 18px; height: 18px; margin: 0 }
-.ent-botoes { display: flex; gap: var(--s-3) }
-.ent-botoes .btn--primary { flex: 1 }
-.ent-aviso { font: var(--t-small); color: var(--ok-fg) }
+.ent-dica { font: var(--t-small); color: var(--ink-3) }
 
 @media (max-width: 899px) {
-  .ent-quadro { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 84%; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4) var(--s-2); scroll-padding: 0 var(--s-4) }
+  .ent-quadro { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--s-4)); padding: 0 var(--s-4) var(--s-2); scroll-padding: 0 var(--s-4) }
   .ent-col { scroll-snap-align: start }
   .ent-cal { margin: 0 calc(-1 * var(--s-4)); border-inline: 0; border-radius: 0 }
   .ent-materia { margin-left: 0 }
-  .ent-legenda { margin-left: 0 }
+  .ent-tipos > div { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .ent-sit .seg { align-self: stretch }
+  .ent-sit .seg button { flex: 1 }
+}
+/* rodapé do diálogo numa linha no celular: Excluir vira só o ícone (o texto segue no nome acessível; title dá a dica) */
+@media (max-width: 480px) {
+  .ent-rot-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 }

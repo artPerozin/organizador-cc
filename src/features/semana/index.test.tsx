@@ -1,295 +1,229 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { CHAVE_PREFS, STORAGE_KEY, StoreProvider } from '@/store/store'
 import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from '@/domain/types'
+import { CHAVE_PREFS, STORAGE_KEY, StoreProvider } from '@/store/store'
+import { confirmarExclusao, sucesso, toast } from '@/ui/feedback'
 import Page from '.'
 
-const montar = (s?: AppState) => {
-  const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
-  const r = render(<StoreProvider initial={s ?? criarEstadoExemplo()}><Page /></StoreProvider>)
-  return { user, ...r }
-}
-const salvo = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
-const blocos = (dia: string) =>
-  within(screen.getByRole('list', { name: `Aulas de ${dia}` })).queryAllByRole('listitem')
-    .map((li) => `${li.querySelector('.sem-bloco-sigla')?.textContent} ${li.querySelector('.sem-bloco-info')?.textContent}`)
-const cabecalho = (texto: string) => screen.getByText(texto).parentElement as HTMLElement
-
-vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(async () => true), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
-import { confirmar, confirmarExclusao } from '@/ui/feedback'
+vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn(), toast: vi.fn() }))
 
 beforeEach(() => {
-  // shouldAdvanceTime: o asyncWrapper do Testing Library espera um setTimeout(0) real entre eventos.
-  vi.useFakeTimers({ shouldAdvanceTime: true })
-  vi.setSystemTime(new Date(2026, 11, 2, 10, 6))
+  vi.clearAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'] }) // só o relógio: userEvent segue com timers reais
+  vi.setSystemTime(new Date(2026, 11, 2, 10, 6)) // quarta
 })
 afterEach(() => vi.useRealTimers())
 
-describe('Semana · grade', () => {
-  it('semana 30/11–05/12 com blocos do seed, chips no topo do dia, hoje e linha "agora"; navega e volta com Hoje', async () => {
-    const { user } = montar()
-    expect(screen.getByRole('heading', { level: 1, name: 'Grade da semana' })).toBeInTheDocument()
-    expect(screen.getByText('30/11 – 05/12')).toBeInTheDocument()
-    const grade = screen.getByRole('region', { name: 'Grade semanal' })
-    for (const h of ['07:00', '21:00']) expect(within(grade).getByText(h)).toBeInTheDocument()
-    expect(within(grade).getByText('Qua 02/12 · hoje').parentElement).toHaveClass('sem-dia--hoje')
+function montar(ajuste: (s: AppState) => void = () => {}) {
+  const s = criarEstadoExemplo()
+  ajuste(s)
+  render(<StoreProvider initial={s}><Page /></StoreProvider>)
+  return userEvent.setup()
+}
+const salvo = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY)!)
+const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
+const blocos = (lista: string) => within(screen.getByRole('list', { name: `Aulas de ${lista}` })).queryAllByRole('button').map((b) => b.getAttribute('aria-label'))
+const dialogo = (nome: string) => screen.getByRole('dialog', { name: nome })
+const fechado = (nome: string) => waitFor(() => expect(screen.queryByRole('dialog', { name: nome })).toBeNull())
+const ultimoToast = () => {
+  const [msg, op] = vi.mocked(toast).mock.lastCall!
+  return { msg, desfazer: () => act(() => op!.acao!.aoClicar()) }
+}
+const mudarHora = (campo: HTMLElement, v: string) => { fireEvent.change(campo, { target: { value: v } }); fireEvent.blur(campo) }
 
-    expect(blocos('Segunda, 30/11')).toEqual(['MFO 08:00–10:00'])
-    expect(blocos('Terça, 01/12')).toEqual(['COM 13:00–15:00'])
-    expect(blocos('Quarta, 02/12')).toEqual(['MFO 08:00–10:00', 'EDA II 19:00–21:00'])
-    expect(blocos('Quinta, 03/12')).toEqual(['COM 13:00–15:00'])
-    expect(blocos('Sexta, 04/12')).toEqual(['EDA II 19:00–21:00'])
+describe('Semana · grade', () => {
+  it('cabeçalho, horas recortadas às aulas, blocos com nome completo, chips de entrega, hoje e "agora"', () => {
+    montar()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Semana')
+    expect(screen.getByText('2026/2 · semana 49')).toBeInTheDocument()
+    expect(screen.getByText('6 aulas · 3 entregas pendentes')).toBeInTheDocument()
+    expect(screen.getByText('30/11 – 05/12')).toBeInTheDocument()
+
+    const grade = within(screen.getByRole('region', { name: 'Grade semanal' }))
+    expect(grade.getByText('07:00')).toBeInTheDocument()
+    expect(grade.getByText('21:00')).toBeInTheDocument()
+    expect(grade.queryByText('06:00')).toBeNull()
+    expect(grade.getAllByRole('list', { name: /^Aulas de / })).toHaveLength(6) // Seg–Sáb; domingo sem item fica fora
+    expect(blocos('Segunda, 30/11')).toEqual(['MFO 08:00–10:00, Métodos Formais, Segunda, encerrada'])
+    expect(blocos('Quarta, 02/12')).toEqual(['MFO 08:00–10:00, Métodos Formais, Quarta, encerrada', 'EDA II 19:00–21:00, Estrutura de Dados II, Quarta'])
     expect(blocos('Sábado, 05/12')).toEqual([])
     const mfo = within(screen.getByRole('list', { name: 'Aulas de Segunda, 30/11' })).getByRole('listitem')
-    expect([mfo.style.getPropertyValue('--ini'), mfo.style.getPropertyValue('--dur')]).toEqual(['60', '120'])
+    expect([mfo.style.getPropertyValue('--ini'), mfo.style.getPropertyValue('--dur'), mfo.style.getPropertyValue('--cols')]).toEqual(['60', '120', '1'])
 
-    expect(within(cabecalho('Qui 03/12')).getByText('Lista 6 · EDA II')).toBeInTheDocument()
-    expect(within(cabecalho('Sex 04/12')).getByText('Prova 2 · MFO')).toHaveClass('pill--prova')
-    expect(cabecalho('Seg 30/11')).toHaveTextContent('Lista 5 · EDA II (atrasada)')
-    expect(cabecalho('Seg 30/11').querySelector('.sem-chip')).toHaveClass('sem-chip--atrasada')
-
+    expect(within(screen.getByRole('list', { name: 'Entregas de Segunda' })).getByRole('button'))
+      .toHaveAccessibleName('Lista 5 · EDA II, Lista, atrasada há 2 dias, 23:59')
+    expect(within(screen.getByRole('list', { name: 'Entregas de Quinta' })).getByRole('button')).toHaveAccessibleName('Lista 6 · EDA II, Lista, 23:59')
+    expect(screen.getByText('hoje').closest('.sem-dia')).toHaveClass('sem-dia--hoje')
     const agora = screen.getByRole('img', { name: 'Agora, 10:06' })
     expect(agora.parentElement).toContainElement(screen.getByRole('list', { name: 'Aulas de Quarta, 02/12' }))
-    act(() => { vi.advanceTimersByTime(60_000) })
-    expect(screen.getByRole('img', { name: 'Agora, 10:07' })).toBeInTheDocument()
+  })
 
+  it('navega semanas, volta com Hoje e avisa quando a semana cai fora do período', async () => {
+    const user = montar((s) => { s.semestre.fim = '2026-12-06' })
+    expect(screen.queryByText('Fora do período do semestre')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Próxima semana' }))
     expect(screen.getByText('07/12 – 12/12')).toBeInTheDocument()
-    expect(within(cabecalho('Seg 07/12')).getByText('Trabalho 2 · COM')).toBeInTheDocument()
-    expect(screen.queryByText(/· hoje/)).toBeNull()
-    expect(screen.queryByRole('img', { name: /Agora/ })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Semana anterior' }))
-    await user.click(screen.getByRole('button', { name: 'Semana anterior' }))
-    expect(screen.getByText('23/11 – 28/11')).toBeInTheDocument()
+    expect(screen.getByText('2026/2 · semana 50')).toBeInTheDocument()
+    expect(screen.getByText('Fora do período do semestre')).toBeInTheDocument()
+    expect(blocos('Segunda, 07/12')).toEqual([]) // aulas só dentro do período
+    expect(screen.getByRole('button', { name: /^Trabalho 2 · COM/ })).toBeInTheDocument() // entregas continuam
     await user.click(screen.getByRole('button', { name: 'Hoje' }))
     expect(screen.getByText('30/11 – 05/12')).toBeInTheDocument()
   })
 
-  it('remove aula só depois de confirmar', async () => {
-    const { user } = montar()
-    vi.mocked(confirmarExclusao).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
-    const botao = () => screen.getByRole('button', { name: 'Remover aula de MFO, Segunda 08:00–10:00' })
-    await user.click(botao())
-    expect(blocos('Segunda, 30/11')).toEqual(['MFO 08:00–10:00'])
-    await user.click(botao())
-    await waitFor(() => expect(blocos('Segunda, 30/11')).toEqual([]))
-    expect(salvo().aulas.map((a) => a.id)).not.toContain('a1')
+  it('aulas sobrepostas ficam lado a lado; entrega no domingo abre a coluna do domingo', () => {
+    montar((s) => {
+      s.aulas.push({ id: 'x', materiaId: 'COM', dia: 1, inicio: '09:00', fim: '11:00', sala: '', professor: '' })
+      s.entregas.push({ ...s.entregas[1], id: 'dom', titulo: 'Lista 7', data: '2026-12-06' })
+    })
+    const itens = within(screen.getByRole('list', { name: 'Aulas de Segunda, 30/11' })).getAllByRole('listitem')
+    expect(itens.map((li) => `${li.style.getPropertyValue('--col')}/${li.style.getPropertyValue('--cols')}`)).toEqual(['0/2', '1/2'])
+    expect(screen.getByRole('list', { name: 'Aulas de Domingo, 06/12' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Entregas de Domingo' })).toBeInTheDocument()
   })
 
-  it('só mostra matérias "cursando" (grade, formulário e lista acompanham o Mapa)', () => {
-    const s = criarEstadoExemplo()
-    s.status.MFO = 'done'
-    montar(s)
-    expect(blocos('Quarta, 02/12')).toEqual(['EDA II 19:00–21:00'])
-    expect(within(screen.getByLabelText('Matéria')).getAllByRole('option').map((o) => o.textContent))
-      .toEqual(['COM — Compiladores', 'EDA II — Estrutura de Dados II'])
+  it('chip de entrega abre o diálogo da entrega', async () => {
+    const user = montar()
+    await user.click(screen.getByRole('button', { name: 'Lista 6 · EDA II, Lista, 23:59' }))
+    expect(within(dialogo('Editar entrega')).getByRole('textbox', { name: 'Título' })).toHaveValue('Lista 6')
   })
 })
 
-describe('Semana · formulário e período', () => {
-  it('valida campos obrigatórios e fim > início, depois salva e persiste', async () => {
-    const { user } = montar()
-    const form = within(screen.getByRole('complementary', { name: 'Adicionar aula' }))
-    expect(within(form.getByLabelText('Matéria')).getAllByRole('option').map((o) => o.textContent))
-      .toEqual(['MFO — Métodos Formais', 'COM — Compiladores', 'EDA II — Estrutura de Dados II'])
-    const sala = form.getByLabelText('Sala')
-    const fim = form.getByLabelText('Fim')
+describe('Semana · diálogo da aula', () => {
+  it('"Faltei hoje" registra a falta com Desfazer; aula futura não oferece', async () => {
+    const user = montar()
+    await user.click(screen.getByRole('button', { name: /^MFO 08:00–10:00, Métodos Formais, Quarta/ }))
+    const d = within(dialogo('Aula de MFO'))
+    expect(d.getByRole('region', { name: 'Esta aula' })).toHaveTextContent('Qua 02/12 · 08:00–10:00Métodos Formais · 0 faltas no semestre')
+    await user.click(d.getByRole('button', { name: 'Faltei hoje' }))
+    await fechado('Aula de MFO')
+    expect(salvo().disciplinas.MFO.faltas).toBe(1)
+    expect(ultimoToast().msg).toBe('Falta registrada em MFO (1 no semestre).')
+    ultimoToast().desfazer()
+    expect(salvo().disciplinas.MFO.faltas).toBe(0)
 
-    await user.click(form.getByRole('button', { name: 'Salvar aula' }))
-    expect(sala).toHaveAttribute('aria-invalid', 'true')
-    expect(sala).toHaveAccessibleDescription('Informe a sala.')
-    expect(sala).toHaveFocus()
-    expect(salvo()).toBeNull() // nada gravado
-
-    await user.selectOptions(form.getByLabelText('Matéria'), 'COM')
-    await user.selectOptions(form.getByLabelText('Dia da semana'), 'Sábado')
-    fireEvent.change(form.getByLabelText('Início'), { target: { value: '10:00' } })
-    fireEvent.change(fim, { target: { value: '10:00' } })
-    await user.type(sala, 'F-205')
-    expect(sala).not.toHaveAttribute('aria-invalid')
-    await user.click(form.getByRole('button', { name: 'Salvar aula' }))
-    expect(fim).toHaveAccessibleDescription('O fim deve ser depois do início.')
-    expect(fim).toHaveFocus()
-
-    fireEvent.change(fim, { target: { value: '12:00' } })
-    await user.type(form.getByLabelText('Professor(a)'), 'Ana')
-    await user.click(form.getByRole('button', { name: 'Salvar aula' }))
-    expect(form.getByRole('status')).toHaveTextContent('Aula de COM salva: Sábado, 10:00–12:00.')
-    expect(blocos('Sábado, 05/12')).toEqual(['COM 10:00–12:00 · F-205'])
-    expect(screen.getByRole('list', { name: 'Aulas de Sábado, 05/12' })).toHaveTextContent('Ana')
-    expect(salvo().aulas.at(-1)).toMatchObject({ materiaId: 'COM', dia: 6, inicio: '10:00', fim: '12:00', sala: 'F-205', professor: 'Ana' })
-    expect(sala).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: /^MFO 08:00–10:00, Métodos Formais, Segunda/ }))
+    expect(within(dialogo('Aula de MFO')).getByRole('button', { name: 'Faltei em Seg 30/11' })).toBeInTheDocument()
+    await user.click(within(dialogo('Aula de MFO')).getByRole('button', { name: 'Cancelar' }))
+    await fechado('Aula de MFO')
+    await user.click(screen.getByRole('button', { name: /^EDA II 19:00–21:00, Estrutura de Dados II, Sexta/ }))
+    expect(within(dialogo('Aula de EDA II')).queryByRole('button', { name: /^Faltei/ })).toBeNull()
   })
 
-  it('período do semestre filtra as aulas e recusa término antes do começo', () => {
-    montar()
-    fireEvent.change(screen.getByLabelText('Começa'), { target: { value: '2026-12-03' } })
-    expect(salvo().semestre.inicio).toBe('2026-12-03')
-    expect(blocos('Quarta, 02/12')).toEqual([])
-    expect(blocos('Quinta, 03/12')).toEqual(['COM 13:00–15:00'])
+  it('edita a sala (vazia herda da ficha) e mantém o id', async () => {
+    const user = montar((s) => {
+      s.disciplinas.COM = { nome: '', professor: 'Rui', email: '', sala: 'B-12', links: [], anotacoes: '', faltas: 0, aulasPrevistas: null }
+    })
+    expect(blocos('Terça, 01/12')).toEqual(['COM 13:00–15:00, B-12, Compiladores, Terça, encerrada'])
+    await user.click(screen.getByRole('button', { name: /^COM 13:00–15:00, B-12, Compiladores, Quinta/ }))
+    const d = within(dialogo('Aula de COM'))
+    expect(d.getByRole('textbox', { name: 'Sala' })).toHaveAccessibleDescription('Vazia: B-12, da ficha de COM')
+    await user.type(d.getByRole('textbox', { name: 'Sala' }), 'Lab 3')
+    await user.click(d.getByRole('button', { name: 'Salvar aula' }))
+    await fechado('Aula de COM')
+    expect(sucesso).toHaveBeenCalledWith('Aula de COM atualizada: Quinta, 13:00–15:00.')
+    expect(salvo().aulas.find((a) => a.id === 'a4')).toMatchObject({ sala: 'Lab 3', dia: 4 })
+    expect(blocos('Quinta, 03/12')).toEqual(['COM 13:00–15:00, Lab 3, Compiladores, Quinta'])
+  })
 
-    fireEvent.change(screen.getByLabelText('Termina'), { target: { value: '2026-12-01' } })
-    expect(screen.getByRole('alert')).toHaveTextContent('O semestre deve terminar depois de começar.')
-    expect(screen.getByLabelText('Termina')).toHaveAttribute('aria-invalid', 'true')
-    expect(salvo().semestre.fim).toBe('')
-
-    fireEvent.change(screen.getByLabelText('Termina'), { target: { value: '2026-12-03' } })
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(salvo().semestre).toMatchObject({ inicio: '2026-12-03', fim: '2026-12-03' })
+  it('"Excluir aula" só depois de confirmar; Desfazer devolve com o mesmo id', async () => {
+    const user = montar()
+    vi.mocked(confirmarExclusao).mockResolvedValueOnce(true)
+    await user.click(screen.getByRole('button', { name: /^EDA II 19:00–21:00, Estrutura de Dados II, Sexta/ }))
+    await user.click(within(dialogo('Aula de EDA II')).getByRole('button', { name: 'Excluir aula' }))
+    expect(confirmarExclusao).toHaveBeenCalledWith('Excluir a aula de EDA II?', 'Sexta, 19:00–21:00. Ela sai de todas as semanas.')
+    await fechado('Aula de EDA II')
     expect(blocos('Sexta, 04/12')).toEqual([])
+    expect(ultimoToast().msg).toBe('Aula de EDA II excluída.')
+    ultimoToast().desfazer()
+    expect(blocos('Sexta, 04/12')).toHaveLength(1)
+    expect(salvo().aulas.find((a) => a.id === 'a6')).toEqual(criarEstadoExemplo().aulas.find((a) => a.id === 'a6'))
   })
 
-  it('sem matérias cursando, avisa e aponta para o Mapa', () => {
-    const s = criarEstadoExemplo()
-    for (const id of ['MFO', 'COM', 'EDA2']) s.status[id] = 'done'
-    montar(s)
-    expect(screen.getByRole('link', { name: 'Marque no Mapa de matérias' })).toHaveAttribute('href', '#/mapa')
-  })
+  it('"Nova aula": 1º horário livre, segue o dia; valida fim > início; avisa sobreposição e salva lado a lado', async () => {
+    const user = montar()
+    await user.click(screen.getByRole('button', { name: 'Nova aula' }))
+    const d = within(dialogo('Nova aula'))
+    expect(d.getByRole('combobox', { name: 'Matéria' })).toHaveFocus()
+    expect(d.getByRole('combobox', { name: 'Dia da semana' })).toHaveValue('1')
+    expect([d.getByLabelText('Início'), d.getByLabelText('Fim')].map((i) => (i as HTMLInputElement).value)).toEqual(['10:00', '12:00'])
+    expect(d.queryByRole('button', { name: 'Excluir aula' })).toBeNull()
 
-  it('"+ Aula" foca o formulário na grade; na agenda abre, foca e fecha devolvendo o foco', async () => {
-    const { user } = montar()
-    await user.click(screen.getByRole('button', { name: '+ Aula' }))
-    expect(screen.getByLabelText('Matéria')).toHaveFocus()
+    await user.selectOptions(d.getByRole('combobox', { name: 'Dia da semana' }), '2') // terça livre de manhã: volta ao horário da matéria
+    expect(d.getByLabelText('Início')).toHaveValue('08:00')
+    mudarHora(d.getByLabelText('Fim'), '07:30')
+    expect(d.getByLabelText('Fim')).toHaveAccessibleDescription('O fim deve ser depois do início.')
+    await user.click(d.getByRole('button', { name: 'Salvar aula' }))
+    expect(d.getByLabelText('Fim')).toHaveFocus()
 
-    await user.click(screen.getByRole('button', { name: 'Agenda' }))
-    expect(screen.queryByRole('complementary', { name: 'Adicionar aula' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: '+ Aula' }))
-    expect(screen.getByLabelText('Matéria')).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Fechar' }))
-    expect(screen.queryByRole('complementary', { name: 'Adicionar aula' })).toBeNull()
-    expect(screen.getByRole('button', { name: '+ Aula' })).toHaveFocus()
+    mudarHora(d.getByLabelText('Fim'), '14:00')
+    expect(d.getByRole('status')).toHaveTextContent('Sobrepõe COM (Terça, 13:00–15:00). Dá para salvar assim mesmo')
+    await user.click(d.getByRole('button', { name: 'Salvar aula' }))
+    await fechado('Nova aula')
+    expect(sucesso).toHaveBeenCalledWith('Aula de MFO salva: Terça, 08:00–14:00.')
+    const itens = within(screen.getByRole('list', { name: 'Aulas de Terça, 01/12' })).getAllByRole('listitem')
+    expect(itens.map((li) => li.style.getPropertyValue('--cols'))).toEqual(['2', '2'])
+    expect(salvo().aulas.at(-1)).toMatchObject({ materiaId: 'MFO', dia: 2, inicio: '08:00', fim: '14:00', sala: '', professor: '' })
   })
 })
 
 describe('Semana · agenda', () => {
-  it('lista dia a dia com pílulas, "terminou", atrasada, amanhã e peso; mini calendário e matérias; preferência persiste', async () => {
-    const { user, unmount } = montar()
-    await user.click(screen.getByRole('button', { name: 'Agenda' }))
-    expect(screen.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-pressed', 'true')
+  it('dia a dia por hora, hoje em destaque com "agora"; item abre o diálogo; preferência persiste', async () => {
+    const user = montar()
+    await user.click(within(screen.getByRole('group', { name: 'Visão' })).getByRole('button', { name: 'Agenda' }))
     expect(prefs().semana).toBe('agenda')
+    expect(screen.getAllByRole('heading', { level: 2, name: /·/ }).map((h) => h.textContent))
+      .toEqual(['Segunda · 30/11', 'Terça · 01/12', 'Quarta · 02/12hoje', 'Quinta · 03/12', 'Sexta · 04/12'])
 
-    const linhas = (nome: string) => within(screen.getByRole('region', { name: nome })).getAllByRole('listitem').map((li) => li.textContent)
-    expect(linhas('Segunda, 30/11')).toEqual(['08:00–10:00AulaMFO · Métodos Formais', '23:59ListaLista 5 · EDA IIatrasada'])
-    expect(within(screen.getByRole('region', { name: 'Segunda, 30/11' })).getByText('atrasada')).toHaveClass('sem-ag-aux--alerta')
-    expect(linhas('Terça, 01/12')).toEqual(['13:00–15:00AulaCOM · Compiladores'])
-    expect(linhas('Quarta, 02/12 · hoje')).toEqual(['08:00–10:00AulaMFO · Métodos Formaisterminou', '19:00–21:00AulaEDA II · Estrutura de Dados II'])
-    expect(screen.getByRole('region', { name: 'Quarta, 02/12 · hoje' })).toHaveClass('sem-ag-dia--hoje')
-    expect(linhas('Quinta, 03/12')).toEqual(['13:00–15:00AulaCOM · Compiladores', '23:59ListaLista 6 · EDA IIamanhã'])
-    expect(linhas('Sexta, 04/12')).toEqual(['08:00ProvaProva 2 · MFOvale 30%', '19:00–21:00AulaEDA II · Estrutura de Dados II'])
-    expect(within(screen.getByRole('region', { name: 'Sexta, 04/12' })).getByText('Prova')).toHaveClass('pill--prova')
-    expect(screen.queryByRole('region', { name: /Sábado/ })).toBeNull()
+    const hoje = within(screen.getByRole('region', { name: 'Quarta · 02/12hoje' }))
+    const itens = hoje.getAllByRole('listitem').map((li) => li.querySelector('button, [role=img]')!.getAttribute('aria-label'))
+    expect(itens).toEqual(['MFO · Métodos Formais, 08:00–10:00, encerrada, Aula', 'Agora, 10:06', 'EDA II · Estrutura de Dados II, 19:00–21:00, Aula'])
+    const seg = within(screen.getByRole('region', { name: 'Segunda · 30/11' }))
+    expect(seg.getByRole('button', { name: 'Lista 5 · EDA II, 23:59, atrasada há 2 dias · parte de Listas (20%), Lista' })).toBeInTheDocument()
 
-    const cal = screen.getByRole('region', { name: 'Calendário de dezembro 2026' })
-    const pontos = () => [...cal.querySelectorAll('.sem-mini-dia--entrega')].map((d) => parseInt(d.textContent ?? ''))
-    expect(pontos()).toEqual([3, 4, 7, 10, 14])
-    expect(cal.querySelector('[aria-current=date]')?.textContent).toBe('2')
-    expect(within(cal).getByText('dia com entrega ou prova')).toBeInTheDocument()
-    await user.click(within(cal).getByRole('button', { name: 'Próximo mês' }))
-    expect(within(cal).getByText('Janeiro 2027')).toBeInTheDocument()
-    expect(pontos()).toEqual([])
-    await user.click(within(cal).getByRole('button', { name: 'Mês anterior' }))
-    await user.click(within(cal).getByRole('button', { name: 'Mês anterior' }))
-    expect(within(cal).getByText('Novembro 2026')).toBeInTheDocument()
-    expect(pontos()).toEqual([30])
+    await user.click(hoje.getByRole('button', { name: /^EDA II · Estrutura de Dados II/ }))
+    expect(within(dialogo('Aula de EDA II')).getByRole('region', { name: 'Esta aula' })).toHaveTextContent('Qua 02/12 · 19:00–21:00')
+  })
 
-    const mats = within(screen.getByRole('region', { name: 'Matérias do semestre' }))
-    expect(mats.getByRole('heading', { name: 'Matérias em 2026/2' })).toBeInTheDocument()
-    expect(mats.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'MFO · Métodos FormaisSeg e Qua · 08:00–10:00',
-      'COM · CompiladoresTer e Qui · 13:00–15:00',
-      'EDA II · Estrutura de Dados IIQua e Sex · 19:00–21:00',
-    ])
-
-    await user.click(screen.getByRole('button', { name: 'Próxima semana' }))
+  it('mini calendário leva à semana clicada e acompanha a navegada; matérias levam à ficha', async () => {
+    const user = montar((s) => { s.prefs.semana = 'agenda' })
+    const lateral = within(screen.getByRole('complementary', { name: 'Calendário e matérias' }))
+    expect(lateral.getByRole('heading', { name: 'Dezembro 2026' })).toBeInTheDocument()
+    expect(lateral.getByRole('button', { name: 'Semana de 30/11 a 06/12, 3 dias com entrega' })).toHaveAttribute('aria-current', 'true')
+    await user.click(lateral.getByRole('button', { name: /^Semana de 07\/12 a 13\/12/ }))
     expect(screen.getByText('07/12 – 12/12')).toBeInTheDocument()
-    expect(linhas('Segunda, 07/12')).toContain('23:59TrabalhoTrabalho 2 · COMvale 15%')
-    await user.click(screen.getByRole('button', { name: 'Hoje' }))
-    expect(screen.getByRole('region', { name: 'Calendário de dezembro 2026' })).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'Calendário e matérias' })).getByRole('button', { name: /^Semana de 07\/12/ }))
+      .toHaveAttribute('aria-current', 'true')
 
-    unmount()
-    render(<StoreProvider><Page /></StoreProvider>) // recarrega do localStorage
-    expect(screen.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByRole('region', { name: 'Grade semanal' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    await user.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    expect(within(screen.getByRole('complementary', { name: 'Calendário e matérias' })).getByRole('heading', { name: 'Novembro 2026' })).toBeInTheDocument()
+
+    const materias = within(screen.getByRole('region', { name: 'Matérias em 2026/2' }))
+    expect(materias.getByRole('link', { name: 'MFO Métodos Formais' })).toHaveAttribute('href', '#/disciplinas/MFO')
+    expect(materias.getByText('Seg e Qua · 08:00–10:00')).toBeInTheDocument()
   })
 })
 
-describe('Semana · mês (ADR 0004)', () => {
-  it('grade mensal Dom–Sáb com aulas e chips; navega mês e volta com Hoje', async () => {
-    const { user } = montar()
-    await user.click(screen.getByRole('button', { name: 'Mês' }))
-    const tabela = screen.getByRole('table', { name: 'Dezembro 2026' })
-    expect(within(tabela).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'])
-    const dia = (n: string) => within(tabela).getAllByRole('cell').find((td) => !td.classList.contains('sem-mes-fora') && td.querySelector('.sem-mes-num')?.textContent === n) as HTMLElement
-    expect(dia('2')).toHaveAttribute('aria-current', 'date')
-    expect(dia('2')).toHaveTextContent('08:00 MFO19:00 EDA II')
-    expect(dia('4')).toHaveTextContent('19:00 EDA IIProva 2 · MFO')
-    expect(dia('6')).toHaveTextContent(/^6$/) // domingo sem aula
-    expect(dia('14')).toHaveTextContent('Prova 2 · COM')
-
-    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
-    expect(screen.getByRole('table', { name: 'Janeiro 2027' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Hoje' }))
-    expect(screen.getByRole('table', { name: 'Dezembro 2026' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Semana' }))
-    expect(screen.getByText('30/11 – 05/12')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Grade semanal' })).toBeInTheDocument()
-  })
-})
-
-describe('Semana · editar aula, sobreposição e período', () => {
-  it('edita uma aula pela grade e mantém o id', async () => {
-    const { user } = montar()
-    await user.click(screen.getByRole('button', { name: 'Editar aula de MFO, Segunda 08:00–10:00' }))
-    const f = within(screen.getByRole('complementary', { name: 'Editar aula' }))
-    expect(f.getByLabelText('Sala')).toHaveValue(criarEstadoExemplo().aulas.find((a) => a.id === 'a1')!.sala)
-    await user.clear(f.getByLabelText('Sala'))
-    await user.type(f.getByLabelText('Sala'), 'Z-9')
-    await user.click(f.getByRole('button', { name: 'Salvar alterações' }))
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Editar aula' })).toBeNull())
-    expect(salvo().aulas.find((a) => a.id === 'a1')).toMatchObject({ sala: 'Z-9', dia: 1, inicio: '08:00' })
-    expect(salvo().aulas).toHaveLength(6)
+describe('Semana · estados', () => {
+  it('sem matérias cursando aponta para o Curso, sem "Nova aula"', () => {
+    montar((s) => { for (const k of Object.keys(s.status)) if (s.status[k] === 'doing') s.status[k] = 'none' })
+    expect(screen.getByText('Escolha as matérias do semestre')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Escolher matérias' })).toHaveAttribute('href', '#/curso')
+    expect(screen.queryByRole('button', { name: 'Nova aula' })).toBeNull()
   })
 
-  it('aula sobreposta pede confirmação; recusar não salva', async () => {
-    const { user } = montar()
-    vi.mocked(confirmar).mockResolvedValueOnce(false)
-    const f = within(screen.getByRole('complementary', { name: 'Adicionar aula' }))
-    await user.selectOptions(f.getByLabelText('Matéria'), 'COM')
-    await user.type(f.getByLabelText('Sala'), 'X-1') // Segunda 08:00–10:00 já é de MFO
-    await user.click(f.getByRole('button', { name: 'Salvar aula' }))
-    expect(confirmar).toHaveBeenCalledWith('Horário sobreposto', expect.stringContaining('MFO'), 'Salvar mesmo assim')
-    expect(salvo()).toBeNull() // recusou: nada gravado
-    await user.click(f.getByRole('button', { name: 'Salvar aula' }))
-    await waitFor(() => expect(salvo().aulas).toHaveLength(7))
-  })
-
-  it('aula escondida (matéria que já não é "cursando") não acusa sobreposição', async () => {
-    const s = criarEstadoExemplo()
-    s.status.MFO = 'done'
-    const { user } = montar(s)
-    const f = within(screen.getByRole('complementary', { name: 'Adicionar aula' }))
-    await user.selectOptions(f.getByLabelText('Matéria'), 'COM')
-    await user.type(f.getByLabelText('Sala'), 'X-1') // Segunda 08:00–10:00 era de MFO
-    await user.click(f.getByRole('button', { name: 'Salvar aula' }))
-    expect(confirmar).not.toHaveBeenCalled()
-    await waitFor(() => expect(salvo().aulas).toHaveLength(7))
-  })
-
-  it('entrega no domingo abre a coluna do domingo na grade e na agenda', async () => {
-    const s = criarEstadoExemplo()
-    s.entregas.push({ ...s.entregas[0], id: 'dom', titulo: 'Lista 7', data: '2026-12-06', hora: '23:59' })
-    const { user } = montar(s)
-    expect(within(screen.getByRole('region', { name: 'Grade semanal' })).getByText('Dom 06/12').parentElement).toHaveTextContent('Lista 7 · EDA II')
-    await user.click(screen.getByRole('button', { name: 'Agenda' }))
-    expect(screen.getByRole('region', { name: 'Domingo, 06/12' })).toHaveTextContent('Lista 7 · EDA II')
-  })
-
-  it('Semana | Mês persiste nas preferências', async () => {
-    const { user } = montar()
-    await user.click(screen.getByRole('button', { name: 'Mês' }))
-    expect(prefs().semanaPeriodo).toBe('mes')
+  it('sem aulas: grade 08–18 vazia com convite; domingo abre na semana seguinte', async () => {
+    vi.setSystemTime(new Date(2026, 11, 6, 9, 0)) // domingo
+    const user = montar((s) => { s.aulas = [] })
+    expect(screen.getByText('07/12 – 12/12')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma aula cadastrada')).toBeInTheDocument()
+    const grade = within(screen.getByRole('region', { name: 'Grade semanal' }))
+    expect(grade.getByText('08:00')).toBeInTheDocument()
+    expect(grade.getByText('17:00')).toBeInTheDocument()
+    expect(grade.queryByText('07:00')).toBeNull()
+    await user.click(screen.getAllByRole('button', { name: 'Nova aula' })[1])
+    expect(dialogo('Nova aula')).toBeInTheDocument()
   })
 })

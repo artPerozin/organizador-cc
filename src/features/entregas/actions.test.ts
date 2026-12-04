@@ -1,6 +1,6 @@
 import { criarEstadoExemplo } from '@/data/seed'
 import { textoPeso } from '@/domain/selectors'
-import { adicionar, criarAvaliacao, definirVisao, editar, mover, remover } from './actions'
+import { adicionar, criarAvaliacao, definirVisao, editar, mover, remover, restaurar } from './actions'
 import { NOVA_AVALIACAO, porColuna, RASCUNHO_VAZIO, type Rascunho } from './domain'
 
 const r: Rascunho = { ...RASCUNHO_VAZIO, titulo: ' Lista 7 ', materiaId: 'MFO', tipo: 'Lista', data: '2026-12-11', hora: '23:59' }
@@ -49,29 +49,30 @@ describe('actions', () => {
     expect(textoPeso(e, s.notas)).toBe('parte de Listas (20%)')
   })
 
-  it('"Nova avaliação…" acrescenta {peso 0, nota null} em Notas e vincula', () => {
+  it('"Nova avaliação…" acrescenta {nome, peso, nota null} em Notas e vincula', () => {
     const s0 = criarEstadoExemplo()
-    const s = adicionar({ ...r, tipo: 'Trabalho', valeNota: true, avaliacao: NOVA_AVALIACAO, novaAvaliacao: ' Seminário ' }, 'x1', 'av-x')(s0)
+    const s = adicionar({ ...r, tipo: 'Trabalho', valeNota: true, avaliacao: NOVA_AVALIACAO, novaAvaliacao: ' Seminário ', pesoAvaliacao: '15' }, 'x1', 'av-x')(s0)
     expect(s.notas.MFO).toHaveLength(5)
-    expect(s.notas.MFO.at(-1)).toEqual({ id: 'av-x', nome: 'Seminário', peso: 0, nota: null })
+    expect(s.notas.MFO.at(-1)).toEqual({ id: 'av-x', nome: 'Seminário', peso: 15, nota: null })
     expect(s.entregas.at(-1)!.avaliacaoId).toBe('av-x')
-    expect(textoPeso(s.entregas.at(-1)!, s.notas)).toBe('vale 0%')
+    expect(textoPeso(s.entregas.at(-1)!, s.notas)).toBe('vale 15%')
     expect(s.notas.COM).toBe(s0.notas.COM) // outras matérias intactas
     expect(s0.notas.MFO).toHaveLength(4)
   })
 
   it('criarAvaliacao em matéria sem notas; ids gerados não se repetem', () => {
     const s0 = criarEstadoExemplo()
-    const novo = criarAvaliacao('TEG', 'Prova 1', 'av-1')(s0)
-    expect(novo.notas.TEG).toEqual([{ id: 'av-1', nome: 'Prova 1', peso: 0, nota: null }])
-    const [a, b] = criarAvaliacao('TEG', 'Y')(criarAvaliacao('TEG', 'X')(s0)).notas.TEG
+    const novo = criarAvaliacao('TEG', ' Prova 1 ', 40, 'av-1')(s0)
+    expect(novo.notas.TEG).toEqual([{ id: 'av-1', nome: 'Prova 1', peso: 40, nota: null }])
+    const [a, b] = criarAvaliacao('TEG', 'Y', 10)(criarAvaliacao('TEG', 'X', 10)(s0)).notas.TEG
     expect(a.id).not.toBe(b.id)
   })
 
   it('rascunho inválido não altera o estado', () => {
     const s = criarEstadoExemplo()
     expect(adicionar({ ...r, titulo: '' })(s)).toBe(s)
-    expect(adicionar({ ...r, valeNota: true, avaliacao: NOVA_AVALIACAO, novaAvaliacao: '' })(s)).toBe(s)
+    expect(adicionar({ ...r, valeNota: true, avaliacao: NOVA_AVALIACAO, novaAvaliacao: '', pesoAvaliacao: '10' })(s)).toBe(s)
+    expect(adicionar({ ...r, valeNota: true, avaliacao: NOVA_AVALIACAO, novaAvaliacao: 'X', pesoAvaliacao: '' })(s)).toBe(s)
   })
 
   it('mover só troca de coluna; a ordem na coluna é sempre por prazo (inclusive para quem chega depois)', () => {
@@ -104,5 +105,14 @@ describe('actions', () => {
     expect(r.entregas.map((e) => e.id)).not.toContain('e3')
     expect(r.entregas).toHaveLength(s.entregas.length - 1)
     expect(r.notas).toEqual(s.notas)
+  })
+
+  it('restaurar (Desfazer da exclusão) devolve a entrega igual; se ainda existe, não duplica', () => {
+    const s = criarEstadoExemplo()
+    const e3 = s.entregas.find((e) => e.id === 'e3')!
+    const volta = restaurar(e3)(remover('e3')(s))
+    expect(volta.entregas.find((e) => e.id === 'e3')).toEqual(e3)
+    expect(volta.entregas).toHaveLength(s.entregas.length)
+    expect(restaurar(e3)(s)).toBe(s)
   })
 })
