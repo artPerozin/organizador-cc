@@ -18,6 +18,6 @@ Crie `.env.local` (ignorado pelo git) com as duas variáveis e rode `npm run dev
 
 ## Comportamento
 - Entrar / Criar conta (e-mail + senha ≥ 6). Erros em português, sem revelar se o e-mail existe além do que o Supabase informa.
-- Dados da conta: carregados antes do app aparecer; salvos 0,8 s após cada alteração. Há cópia local por usuário (`organizador-cc:v1:<id>`); falha de rede mostra aviso e nada é perdido no aparelho.
+- Dados da conta: carregados antes do app aparecer; salvos 0,8 s após cada alteração. Há cópia local por usuário (`organizador-cc:<id>`; a antiga `organizador-cc:v1:<id>` é lida uma vez e mantida); falha de rede mostra aviso e nada é perdido no aparelho.
 - Conta nova começa com os dados de exemplo.
 - Fora do escopo (próximos passos): recuperar senha, login social, apagar conta, resolver conflito entre dois aparelhos editando ao mesmo tempo (hoje vale a última gravação).

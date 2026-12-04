@@ -1,12 +1,12 @@
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { Entrega } from '@/domain/types'
 import {
-  agrupar, atrasadas, filtrar, grupoDe, NOVA_AVALIACAO, pendentes, proximos7Dias, RASCUNHO_VAZIO, rotulo, rotuloCurto,
-  subPainel, textoAtrasadas, textoData, textoPendentes, textoRelativo, validar,
+  atrasadas, estaAtrasada, filtrar, grupoDe, NOVA_AVALIACAO, ordenar, pendentes, proximos7Dias, RASCUNHO_VAZIO, rotulo, rotuloCurto,
+  subPainel, textoAtrasadas, textoPendentes, textoRelativo, validar,
 } from './domain'
 
 const HOJE = '2026-12-02' // quarta; semana Seg 30/11 – Dom 06/12
-const s = criarEstadoInicial()
+const s = criarEstadoExemplo()
 const por = (id: string) => s.entregas.find((e) => e.id === id)!
 const com = (p: Partial<Entrega>): Entrega => ({ ...por('e2'), ...p })
 
@@ -32,17 +32,29 @@ describe('grupoDe (RF-E2)', () => {
   })
 })
 
-describe('agrupar / pendentes (RF-E1)', () => {
-  it('Atrasadas 1 · Esta semana 2 · Próximas 3 · Entregues 1 e "6 pendentes"', () => {
-    const g = agrupar(s.entregas, HOJE)
-    expect(g.map((x) => [x.rotulo, x.itens.length])).toEqual([['Atrasadas', 1], ['Esta semana', 2], ['Próximas', 3], ['Entregues', 1]])
-    expect(rotulo(g[0].itens[0])).toBe('Lista 5 · EDA II')
+describe('prova passada não marcada: aguardando nota, não atrasada', () => {
+  const prova = com({ id: 'p', tipo: 'Prova', data: '2026-12-01' })
+  it('não conta como atrasada em grupos, selos, banner e relativo', () => {
+    expect(estaAtrasada(prova, HOJE)).toBe(false)
+    expect(grupoDe(prova, HOJE)).toBe('aguardando')
+    expect(textoRelativo(prova, HOJE)).toBe('aguardando nota')
+    expect(atrasadas([...s.entregas, prova], HOJE).map((e) => e.id)).toEqual(['e1'])
+  })
+  it('trabalho passado continua atrasado; prova de hoje ou futura segue normal', () => {
+    expect(estaAtrasada(com({ tipo: 'Trabalho', data: '2026-12-01' }), HOJE)).toBe(true)
+    expect(grupoDe(com({ tipo: 'Prova', data: HOJE }), HOJE)).toBe('semana')
+  })
+})
+
+describe('pendentes e ordem (RF-E1)', () => {
+  it('"6 pendentes" no seed; rótulo "Título · SIGLA"', () => {
+    expect(rotulo(por('e1'))).toBe('Lista 5 · EDA II')
     expect(textoPendentes(pendentes(s.entregas))).toBe('6 pendentes')
     expect(textoPendentes(1)).toBe('1 pendente')
   })
-  it('ordena por data e hora dentro do grupo', () => {
-    const es = [com({ id: 'b', data: '2026-12-03', hora: '23:59' }), com({ id: 'a', data: '2026-12-03', hora: '08:00' }), com({ id: 'c', data: HOJE, hora: '' })]
-    expect(agrupar(es, HOJE)[1].itens.map((e) => e.id)).toEqual(['c', 'a', 'b'])
+  it('ordena por data e hora; sem hora = fim do dia', () => {
+    const es = [com({ id: 'b', data: '2026-12-03', hora: '23:59' }), com({ id: 'a', data: '2026-12-03', hora: '08:00' }), com({ id: 'c', data: HOJE, hora: '' }), com({ id: 'd', data: '2026-12-03', hora: '' })]
+    expect(ordenar(es).map((e) => e.id)).toEqual(['c', 'a', 'b', 'd'])
   })
 })
 
@@ -57,10 +69,6 @@ describe('filtrar (RF-E5)', () => {
 })
 
 describe('textos do item (RF-E4)', () => {
-  it('data "Seg 30/11 · 23:59" e sem hora "Sex 27/11"', () => {
-    expect(textoData(por('e1'))).toBe('Seg 30/11 · 23:59')
-    expect(textoData(por('e7'))).toBe('Sex 27/11')
-  })
   it('relativo: atrasada há N dias, amanhã, em N dias, entregue', () => {
     expect(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'].map((id) => textoRelativo(por(id), HOJE))).toEqual(
       ['atrasada há 2 dias', 'amanhã', 'em 2 dias', 'em 5 dias', 'em 8 dias', 'em 12 dias', 'entregue'])

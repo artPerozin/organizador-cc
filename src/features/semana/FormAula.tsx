@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode, type Ref } from 'react'
 import type { Aula } from '@/domain/types'
 import { useStore } from '@/store/store'
+import { aulasAtivas } from '@/domain/selectors'
 import { Modal } from '@/ui/Modal'
 import { confirmar, sucesso } from '@/ui/feedback'
 import { adicionarAula, definirSemestre, editarAula } from './actions'
@@ -53,7 +54,7 @@ export function FormAula({ focoRef, onFechar, aula }: { focoRef?: Ref<HTMLSelect
       return
     }
     const dia = Number(dados.dia) as Aula['dia']
-    const outra = conflitoAula(dados, state.aulas, aula?.id)
+    const outra = conflitoAula(dados, aulasAtivas(state), aula?.id)
     if (outra && !(await confirmar('Horário sobreposto',
       `${siglaNome(outra.materiaId).sigla} já tem aula ${NOMES_DIA[outra.dia]}, ${outra.inicio}–${outra.fim}. Salvar mesmo assim?`, 'Salvar mesmo assim'))) return
     const dadosAula = { materiaId, dia, inicio: dados.inicio, fim: dados.fim, sala: dados.sala.trim(), professor: dados.professor.trim() }

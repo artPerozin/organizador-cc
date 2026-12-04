@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { criarEstadoExemplo } from '@/data/seed'
 import App from './App'
 
 // Fluxo entre módulos: o que o Mapa marca como "cursando" alimenta Notas, Semana e Entregas.
@@ -9,7 +10,7 @@ describe('integração entre módulos', () => {
 
   it('matéria marcada como cursando aparece em Notas, Entregas e no form de aula; estado persiste', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    const { unmount } = render(<App />)
+    const { unmount } = render(<App initial={criarEstadoExemplo()} />)
     await u.click(screen.getByRole('link', { name: 'Notas' }))
     expect(screen.queryByRole('tab', { name: 'TEG' })).toBeNull()
 

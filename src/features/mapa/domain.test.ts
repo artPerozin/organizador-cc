@@ -1,10 +1,10 @@
 import { CURRICULO } from '@/data/curriculo'
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { AppState } from '@/domain/types'
 import { marcar, mudarVisao } from './actions'
 import { ancestrais, arestas, calcular, dependentes, fraseTrilha, LANES, LAYOUT, relacoes, tracado } from './domain'
 
-const seed = () => criarEstadoInicial().status
+const seed = () => criarEstadoExemplo().status
 const com = (extra: AppState['status']) => ({ ...seed(), ...extra })
 const TOTAL_ARESTAS = CURRICULO.reduce((a, c) => a + c.preReqs.length, 0)
 
@@ -132,7 +132,7 @@ describe('layout da visão área', () => {
 
 describe('actions', () => {
   it('marcar e mudarVisao não mutam o estado anterior', () => {
-    const s = criarEstadoInicial()
+    const s = criarEstadoExemplo()
     const t = mudarVisao('area')(marcar('TEG', 'doing')(s))
     expect(t.status.TEG).toBe('doing')
     expect(t.prefs.mapa).toBe('area')

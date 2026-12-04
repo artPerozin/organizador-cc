@@ -12,7 +12,7 @@ export function Agenda({ semana, agora }: { semana: string; agora: Date }) {
   const { state } = useStore()
   const [editando, setEditando] = useState<Aula | null>(null)
   const hoje = toISO(agora)
-  const dias = diasDaSemana(semana).map((d) => ({ d, itens: agendaDoDia(state, d, agora) })).filter((x) => x.itens.length)
+  const dias = diasDaSemana(semana, state).map((d) => ({ d, itens: agendaDoDia(state, d, agora) })).filter((x) => x.itens.length)
   if (!dias.length) return <p className="card sem-vazio">Nenhuma aula ou entrega nesta semana.</p>
   return (
     <>

@@ -1,36 +1,27 @@
 // Lógica pura da frente Entregas (sem React). "ref" = hoje, injetável nos testes.
 import type { AppState, Entrega, TipoEntrega } from '@/domain/types'
-import { materia, textoPeso } from '@/domain/selectors'
-import { addDias, diaCurto, diaMes, hoje, inicioSemana, relativo } from '@/lib/datas'
+import { aguardandoNota, estaAtrasada as atrasadaEm, materia, porPrazo, textoPeso } from '@/domain/selectors'
+import { addDias, diaMes, hoje, inicioSemana, relativo } from '@/lib/datas'
 
-export type Grupo = 'atrasada' | 'semana' | 'proxima' | 'entregue'
-export const GRUPOS: { id: Grupo; rotulo: string }[] = [
-  { id: 'atrasada', rotulo: 'Atrasadas' },
-  { id: 'semana', rotulo: 'Esta semana' },
-  { id: 'proxima', rotulo: 'Próximas' },
-  { id: 'entregue', rotulo: 'Entregues' },
-]
+export type Grupo = 'atrasada' | 'aguardando' | 'semana' | 'proxima' | 'entregue'
 
-/** RF-E2: entregue → Entregues; pendente com data < hoje → atrasada; até o domingo da semana de hoje (Seg–Dom) → esta semana; senão próximas. */
+/** RF-E2 (para a futura tela "Hoje"): entregue → Entregues; prova passada não marcada → aguardando nota; pendente com
+ *  data < hoje → atrasada; até o domingo da semana de hoje (Seg–Dom) → esta semana; senão próximas. */
 export function grupoDe(e: Entrega, ref = hoje()): Grupo {
   if (e.entregue) return 'entregue'
+  if (aguardandoNota(e, ref)) return 'aguardando'
   if (e.data < ref) return 'atrasada'
   return e.data <= addDias(inicioSemana(ref), 6) ? 'semana' : 'proxima'
 }
-
-const porData = (a: Entrega, b: Entrega) => (a.data + a.hora).localeCompare(b.data + b.hora)
-
-/** Os 4 grupos na ordem da tela, cada um ordenado por data/hora (a UI esconde os vazios). */
-export const agrupar = (es: Entrega[], ref = hoje()) =>
-  GRUPOS.map((g) => ({ ...g, itens: es.filter((e) => grupoDe(e, ref) === g.id).sort(porData) }))
 
 export const pendentes = (es: Entrega[]) => es.filter((e) => !e.entregue).length
 export const textoPendentes = (n: number) => `${n} ${n === 1 ? 'pendente' : 'pendentes'}`
 
 export type FiltroTipo = 'Todos' | TipoEntrega
+// 'Estudo' existe no modelo, mas ainda não é oferecido nos formulários e filtros (a UI dele vem depois).
 export const TIPOS: TipoEntrega[] = ['Lista', 'Trabalho', 'Prova']
-/** Tom de ui/Pill (e das classes .pill--*) por tipo. */
-export const tom = (t: TipoEntrega) => ({ Lista: 'lista', Trabalho: 'trabalho', Prova: 'prova' } as const)[t]
+/** Tom de ui/Pill (e das classes .pill--*) por tipo. Estudo usa o tom neutro de aula. */
+export const tom = (t: TipoEntrega) => ({ Lista: 'lista', Trabalho: 'trabalho', Prova: 'prova', Estudo: 'aula' } as const)[t]
 /** RF-E5: tipo 'Todos' e materiaId '' não filtram. */
 export const filtrar = (es: Entrega[], tipo: FiltroTipo, materiaId: string) =>
   es.filter((e) => (tipo === 'Todos' || e.tipo === tipo) && (!materiaId || e.materiaId === materiaId))
@@ -40,15 +31,15 @@ export const sigla = (materiaId: string) => materia(materiaId)?.sigla ?? materia
 export const rotulo = (e: Entrega) => `${e.titulo} · ${sigla(e.materiaId)}`
 /** Chip do calendário abrevia "Trabalho" como no artefato: "Trab. 2 · COM". */
 export const rotuloCurto = (e: Entrega) => `${e.titulo.replace(/^Trabalho(?= |$)/, 'Trab.')} · ${sigla(e.materiaId)}`
-/** "Seg 30/11 · 23:59" (ou "Sex 27/11" sem hora). */
-export const textoData = (e: Entrega) => (e.hora ? `${diaCurto(e.data)} · ${e.hora}` : diaCurto(e.data))
-export const textoRelativo = (e: Entrega, ref = hoje()) => (e.entregue ? 'entregue' : relativo(e.data, ref))
-export const estaAtrasada = (e: Entrega, ref = hoje()) => !e.entregue && e.data < ref
+export const textoRelativo = (e: Entrega, ref = hoje()) =>
+  (e.entregue ? 'entregue' : aguardandoNota(e, ref) ? 'aguardando nota' : relativo(e.data, ref))
+/** Prova passada não é "atrasada" (ver `aguardandoNota`). */
+export const estaAtrasada = (e: Entrega, ref = hoje()) => atrasadaEm(e, ref)
 
-export const atrasadas = (es: Entrega[], ref = hoje()) => es.filter((e) => estaAtrasada(e, ref)).sort(porData)
+export const atrasadas = (es: Entrega[], ref = hoje()) => es.filter((e) => estaAtrasada(e, ref)).sort(porPrazo)
 /** Painel "Próximos 7 dias": pendentes de hoje até hoje+7. */
 export const proximos7Dias = (es: Entrega[], ref = hoje()) =>
-  es.filter((e) => !e.entregue && e.data >= ref && e.data <= addDias(ref, 7)).sort(porData)
+  es.filter((e) => !e.entregue && e.data >= ref && e.data <= addDias(ref, 7)).sort(porPrazo)
 
 /** Banner: { titulo: "1 atrasada:", lista: "Lista 5 · EDA II (30/11)" }. */
 export function textoAtrasadas(es: Entrega[]) {
@@ -105,11 +96,8 @@ export const COLUNAS: { id: Coluna; rotulo: string }[] = [
   { id: 'entregue', rotulo: 'Entregue' },
 ]
 export const colunaDe = (e: Entrega): Coluna => (e.entregue ? 'entregue' : (e.etapa ?? 'fazer'))
-/** Colunas ordenadas por data/hora; atrasada é só um selo no cartão, não uma coluna. */
-/** Posição manual (`ordem`) primeiro; sem ela, por data/hora. */
-export const ordenar = (es: Entrega[]) => [...es].sort((a, b) =>
-  a.ordem !== undefined && b.ordem !== undefined ? a.ordem - b.ordem
-    : a.ordem !== undefined ? -1 : b.ordem !== undefined ? 1 : porData(a, b))
+/** Colunas sempre ordenadas por prazo (data/hora; sem hora = fim do dia); atrasada é só um selo no cartão. */
+export const ordenar = (es: Entrega[]) => [...es].sort(porPrazo)
 export const porColuna = (es: Entrega[]) => COLUNAS.map((c) => ({ ...c, itens: ordenar(es.filter((e) => colunaDe(e) === c.id)) }))
 
 /** Entrega existente -> rascunho do formulário de edição. Sem avaliação vinculada, "Nova avaliação…" fica só como opção. */

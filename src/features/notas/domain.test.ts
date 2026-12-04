@@ -1,4 +1,4 @@
-import { criarEstadoInicial } from '@/data/seed'
+import { criarEstadoExemplo } from '@/data/seed'
 import type { Avaliacao } from '@/domain/types'
 import { calc, fmt, fmtEntrada, fmtNum, lerNota, lerPeso, passa, pct, pontos, projetar, ERRO_NOTA, ERRO_PESO } from './domain'
 
@@ -20,7 +20,7 @@ describe('fmt (RF-N7)', () => {
 })
 
 describe('calc — seed dos wireframes (aceitação 1)', () => {
-  const { notas } = criarEstadoInicial()
+  const { notas } = criarEstadoExemplo()
   it('MFO', () => {
     const r = calc(notas.MFO)
     expect(fmt(r.g)).toBe('5,65')
@@ -49,8 +49,17 @@ describe('calc — ramos de RF-N4 (aceitação 2)', () => {
     expect(calc([av(50, 6), av(50, 7)])).toMatchObject({ msg: 'Média final 6,50, passou', tom: 'ok', need: null })
     expect(calc([av(50, 5), av(50, 6)])).toMatchObject({ msg: 'Média final 5,50, abaixo de 6,0', tom: 'bad' })
   })
-  it('sem avaliações: tudo zerado, média parcial nula', () => {
-    expect(calc([])).toMatchObject({ g: 0, tw: 0, rw: 0, media: null, msg: 'Média final 0,00, abaixo de 6,0', tom: 'bad' })
+  it('sem avaliações ou só peso 0 pendente: estado neutro, nunca "Média final 0,00 · Em risco"', () => {
+    const neutro = { situacao: 'sem-peso', msg: 'Nenhuma avaliação com peso ainda.', tom: 'neutro' }
+    expect(calc([])).toMatchObject({ g: 0, tw: 0, rw: 0, media: null, ...neutro })
+    expect(calc([av(0, null)])).toMatchObject(neutro)
+    expect(calc([av(0, null), av(0, null)])).toMatchObject(neutro)
+  })
+  it('pesos ≠ 100: sem afirmar aprovado/garantido; a UI mostra "pesos somam X%"', () => {
+    const neutro = { situacao: 'pesos', msg: 'Sem conclusão até os pesos somarem 100%.', tom: 'neutro' }
+    expect(calc([av(60, 10), av(60, null)])).toMatchObject({ tw: 120, ...neutro }) // antes: "já garantiu"
+    expect(calc([av(40, 10), av(40, 10)])).toMatchObject({ tw: 80, ...neutro }) // antes: "Média final 8,00, passou"
+    expect(calc([av(66.7, 9), av(33.3, null)]).situacao).toBe('calculado') // 99,99999… arredonda para 100
   })
   it('já garantiu (need ≤ 0), inclusive exatamente 6', () => {
     expect(calc([av(80, 8), av(20, null)])).toMatchObject({ msg: 'Você já garantiu a média 6,0', tom: 'ok' })
@@ -73,7 +82,8 @@ describe('calc — ramos de RF-N4 (aceitação 2)', () => {
     const r = calc([av(30, 7), av(0, null), av(40, null)])
     expect(r.tw).toBe(70)
     expect(r.rw).toBe(40)
-    expect(calc([av(50, 8), av(0, null)])).toMatchObject({ rw: 0, msg: 'Média final 4,00, abaixo de 6,0' })
+    expect(calc([av(50, 8), av(0, null)])).toMatchObject({ rw: 0, situacao: 'pesos', tom: 'neutro' })
+    expect(calc([av(50, 8), av(50, 6), av(0, null)])).toMatchObject({ msg: 'Média final 7,00, passou' }) // peso 0 pendente não muda nada
   })
   it('peso decimal aparece com vírgula na mensagem', () => {
     expect(calc([av(66.7, 9), av(33.3, null)]).msg).toBe('Você já garantiu a média 6,0')
@@ -87,7 +97,7 @@ describe('pontos, projeção e barra', () => {
     expect(pontos(av(30, null))).toBeNull()
   })
   it('simulador (RF-N6): garantido + restante × h', () => {
-    const r = calc(criarEstadoInicial().notas.COM)
+    const r = calc(criarEstadoExemplo().notas.COM)
     expect(fmt(projetar(r, 7))).toBe('6,30')
     expect(passa(projetar(r, 7))).toBe(true)
     expect(fmt(projetar(r, 6))).toBe('5,80')

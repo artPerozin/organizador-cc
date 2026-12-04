@@ -16,14 +16,14 @@ export function Grade({ semana, agora }: { semana: string; agora: Date }) {
   const { state, update } = useStore()
   const [editando, setEditando] = useState<Aula | null>(null)
   const hoje = toISO(agora)
-  const dias = diasDaSemana(semana)
+  const dias = diasDaSemana(semana, state)
   const tons = new Map(materiasDoSemestre(state).map((m, i) => [m.id, i % 3]))
   const agoraMin = posicaoAgora(agora)
   const fora = dias.reduce((n, d) => n + aulasDoDia(state, d).filter((a) => !posicaoBloco(a.inicio, a.fim)).length, 0)
 
   return (
     <section aria-label="Grade semanal" className="sem-grade-box">
-      <div className="sem-grade">
+      <div className="sem-grade" style={pos({ '--sem-dias': dias.length })}>
         <div aria-hidden="true" />
         {dias.map((d) => (
           <div key={d} className={d === hoje ? 'sem-dia sem-dia--hoje' : 'sem-dia'}>

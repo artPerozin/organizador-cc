@@ -1,12 +1,13 @@
 import { useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
-import { entregasAtivas, textoPeso } from '@/domain/selectors'
+import { entregasAtivas, materiasCursando, textoPeso } from '@/domain/selectors'
 import type { Entrega, TipoEntrega } from '@/domain/types'
 import { diaMes } from '@/lib/datas'
 import { useHoje } from '@/lib/useHoje'
-import { materiasCursando, useStore } from '@/store/store'
+import { novoId } from '@/lib/id'
+import { useStore } from '@/store/store'
 import { confirmarExclusao, sucesso } from '@/ui/feedback'
 import { Modal } from '@/ui/Modal'
-import { adicionar, idNovo, mover, remover } from './actions'
+import { adicionar, mover, remover } from './actions'
 import {
   COLUNAS, colunaDe, estaAtrasada, filtrar, pendentes, porColuna, RASCUNHO_VAZIO, sigla, textoPendentes, textoRelativo, TIPOS, tom, validar,
   type Coluna, type FiltroTipo,
@@ -36,8 +37,8 @@ function NovoCartao({ coluna, materiaPadrao, onFechar }: { coluna: Coluna; mater
     const e = validar(r)
     const msg = e.titulo ?? e.materiaId ?? e.data
     if (msg) { setErro(msg); return }
-    const id = idNovo('e', state.entregas.map((x) => x.id))
-    update((s) => mover(id, coluna)(adicionar(r)(s)))
+    const id = novoId()
+    update((s) => mover(id, coluna)(adicionar(r, id)(s)))
     sucesso(`Cartão "${titulo.trim()}" adicionado.`)
     setTitulo(''); setErro('') // segue aberto para adicionar vários, como no Trello
   }
@@ -65,7 +66,8 @@ function NovoCartao({ coluna, materiaPadrao, onFechar }: { coluna: Coluna; mater
   )
 }
 
-/** Visão principal: quadro estilo Trello (A fazer / Em andamento / Entregue). Arraste cartões; clique para abrir. */
+/** Visão principal: quadro estilo Trello (A fazer / Em andamento / Entregue). Arraste cartões entre listas; clique para abrir.
+ *  Dentro da lista a ordem é sempre por prazo. */
 export function VisaoQuadro({ seg }: { seg: ReactNode }) {
   const { state, update } = useStore()
   const [tipo, setTipo] = useState<FiltroTipo>('Todos')
@@ -73,15 +75,16 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
   const [aberto, setAberto] = useState<string | 'novo' | null>(null)
   const [adicionando, setAdicionando] = useState<Coluna | null>(null)
   const [arrastando, setArrastando] = useState<string | null>(null)
-  const [pos, setPos] = useState<{ col: Coluna; antes: string | null } | null>(null)
+  const [alvo, setAlvo] = useState<Coluna | null>(null)
   const ref = useHoje()
   const ativas = entregasAtivas(state)
   const colunas = porColuna(filtrar(ativas, tipo, materiaId))
   const atual = aberto && aberto !== 'novo' ? ativas.find((e) => e.id === aberto) : undefined
 
-  const moverPara = (e: Entrega, c: Coluna, antes: string | null = null) => {
-    if (colunaDe(e) !== c) sucesso(c === 'entregue' ? `"${e.titulo}" marcada como entregue.` : `"${e.titulo}" movida para ${ROTULO[c]}.`)
-    update(mover(e.id, c, antes))
+  const moverPara = (e: Entrega, c: Coluna) => {
+    if (colunaDe(e) === c) return
+    sucesso(c === 'entregue' ? `"${e.titulo}" marcada como entregue.` : `"${e.titulo}" movida para ${ROTULO[c]}.`)
+    update(mover(e.id, c))
   }
   const excluir = async (e: Entrega) => {
     const ok = await confirmarExclusao(`Excluir "${e.titulo}"?`,
@@ -91,18 +94,11 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
     update(remover(e.id))
     sucesso(`"${e.titulo}" excluída.`)
   }
-  const sobreCartao = (ev: DragEvent<HTMLLIElement>, col: Coluna, ids: string[], i: number) => {
-    if (!arrastando) return
-    ev.preventDefault(); ev.stopPropagation()
-    const r = ev.currentTarget.getBoundingClientRect()
-    setPos({ col, antes: ev.clientY < r.top + r.height / 2 ? ids[i] : (ids[i + 1] ?? null) })
-  }
-  const soltar = (ev: DragEvent) => {
+  const soltar = (ev: DragEvent, c: Coluna) => {
     ev.preventDefault()
     const e = ativas.find((x) => x.id === (ev.dataTransfer.getData('text/plain') || arrastando))
-    const p = pos
-    setArrastando(null); setPos(null)
-    if (e && p) moverPara(e, p.col, p.antes === e.id ? null : p.antes)
+    setArrastando(null); setAlvo(null)
+    if (e) moverPara(e, c)
   }
 
   return (
@@ -131,24 +127,21 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
       </div>
       <div className="ent-quadro">
         {colunas.map((c) => {
-          const ids = c.itens.map((e) => e.id)
-          const marca = arrastando && pos?.col === c.id ? pos.antes : undefined // undefined = sem marcador nesta coluna
-          const marcador = <li key="marca" className="ent-marca" aria-hidden="true" />
+          const ehAlvo = arrastando !== null && alvo === c.id
           return (
-            <section key={c.id} aria-label={c.rotulo} className={`ent-col${marca !== undefined ? ' ent-col--alvo' : ''}`}
-              onDragOver={(ev) => { if (arrastando) { ev.preventDefault(); setPos({ col: c.id, antes: null }) } }}
-              onDragLeave={(ev) => { if (!ev.currentTarget.contains(ev.relatedTarget as Node)) setPos(null) }}
-              onDrop={soltar}>
+            <section key={c.id} aria-label={c.rotulo} className={`ent-col${ehAlvo ? ' ent-col--alvo' : ''}`}
+              onDragOver={(ev) => { if (arrastando) { ev.preventDefault(); setAlvo(c.id) } }}
+              onDragLeave={(ev) => { if (!(ev.relatedTarget instanceof Node && ev.currentTarget.contains(ev.relatedTarget))) setAlvo(null) }}
+              onDrop={(ev) => soltar(ev, c.id)}>
               <h2>{c.rotulo} <span>{c.itens.length}</span></h2>
               <ul className="ent-cards">
-                {c.itens.flatMap((e, i) => {
+                {c.itens.map((e) => {
                   const atrasada = estaAtrasada(e, ref)
                   const feito = e.entregue
-                  const card = (
+                  return (
                     <li key={e.id} className={`ent-card${arrastando === e.id ? ' ent-card--arrastando' : ''}`}
                       draggable onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', e.id); ev.dataTransfer.effectAllowed = 'move'; setArrastando(e.id) }}
-                      onDragEnd={() => { setArrastando(null); setPos(null) }}
-                      onDragOver={(ev) => sobreCartao(ev, c.id, ids, i)}>
+                      onDragEnd={() => { setArrastando(null); setAlvo(null) }}>
                       <button type="button" className="ent-card-corpo" aria-label={`Editar ${e.titulo}`} onClick={() => setAberto(e.id)}>
                         <span className={`ent-etiqueta ent-etiqueta--${tom(e.tipo)}`} title={e.tipo}><span className="ent-sr">{e.tipo}</span></span>
                         <span className="ent-card-titulo">{e.titulo}</span>
@@ -164,11 +157,9 @@ export function VisaoQuadro({ seg }: { seg: ReactNode }) {
                       </button>
                     </li>
                   )
-                  return marca === e.id ? [marcador, card] : [card]
                 })}
-                {marca === null && marcador}
               </ul>
-              {c.itens.length === 0 && marca === undefined && (
+              {c.itens.length === 0 && !ehAlvo && (
                 <p className="ent-col-vazio">{ativas.length ? 'Nada aqui. Arraste um cartão para esta lista.' : 'Nenhuma entrega ainda.'}</p>
               )}
               {c.id !== 'entregue' && (adicionando === c.id

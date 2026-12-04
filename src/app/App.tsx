@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/auth/AuthProvider'
 import { EstadoNuvem } from '@/auth/EstadoNuvem'
 import { Login } from '@/auth/Login'
 import { Shell } from './Shell'
+import { ErrorBoundary } from './ErrorBoundary'
 import Mapa from '@/features/mapa'
 import Semana from '@/features/semana'
 import Entregas from '@/features/entregas'
@@ -36,5 +37,5 @@ function Porteiro({ initial }: { initial?: AppState }) {
 }
 
 export default function App({ initial }: { initial?: AppState }) {
-  return <AuthProvider><Porteiro initial={initial} /></AuthProvider>
+  return <ErrorBoundary><AuthProvider><Porteiro initial={initial} /></AuthProvider></ErrorBoundary>
 }
