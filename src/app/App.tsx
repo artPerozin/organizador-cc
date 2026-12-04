@@ -3,7 +3,7 @@ import { StoreProvider } from '@/store/store'
 import type { AppState } from '@/domain/types'
 import { AuthProvider, useAuth } from '@/auth/AuthProvider'
 import { EstadoNuvem } from '@/auth/EstadoNuvem'
-import { Login } from '@/auth/Login'
+import { Login, NovaSenha } from '@/auth/Login'
 import { Shell } from './Shell'
 import { ErrorBoundary } from './ErrorBoundary'
 import Mapa from '@/features/mapa'
@@ -29,10 +29,11 @@ function Rotas() {
 
 /** Sem Supabase configurado: modo local (como antes). Configurado: exige login e guarda os dados por conta. */
 function Porteiro({ initial }: { initial?: AppState }) {
-  const { configurado, carregando, user } = useAuth()
+  const { configurado, carregando, user, recuperandoSenha } = useAuth()
   if (!configurado) return <StoreProvider initial={initial}><Rotas /></StoreProvider>
   if (carregando) return <p role="status" className="login-carregando">Carregando…</p>
   if (!user) return <Login />
+  if (recuperandoSenha) return <NovaSenha />
   return <EstadoNuvem key={user.id} user={user}><Rotas /></EstadoNuvem>
 }
 
