@@ -1,58 +1,81 @@
-// "+ Lançar nota": escolhe uma avaliação pendente (de qualquer matéria cursando) e digita a nota. Ver docs/fronts/notas.md.
+// "+ Lançar nota": avaliações pendentes de todas as matérias (as que já aconteceram primeiro) e a nota (vírgula ou ponto).
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { useStore } from '@/store/store'
-import { materia } from '@/domain/selectors'
-import { lancarNota } from './actions'
-import { ERRO_NOTA, fmtNum, lerNota } from './domain'
+import { siglaMateria } from '@/domain/selectors'
+import { diaCurto, relativo } from '@/lib/datas'
+import { Button } from '@/ui/Button'
+import { Dialog } from '@/ui/Dialog'
+import { toast } from '@/ui/feedback'
+import { Field, Input, Select } from '@/ui/Field'
+import { desfazerLancamento, lancarNotaPendente, provasPendentes } from './actions'
+import { ERRO_NOTA, fmtNum, lerNota, pendentesParaLancar, type GrupoPendente, type Pendente } from './domain'
 
-export function LancarNota({ ids, preferida, onFechar, onLancada }: {
-  ids: string[]; preferida?: string; onFechar: () => void
-  onLancada: (materiaId: string, texto: string) => void
-}) {
+const GRUPOS: [GrupoPendente, string][] = [['aconteceu', 'Já aconteceram'], ['proxima', 'Próximas'], ['sem-data', 'Sem data']]
+const chave = (p: Pendente) => `${p.materiaId}\n${p.avaliacao.id}`
+
+export function LancarNota({ ids, hoje, preferida, onFechar }: { ids: string[]; hoje: string; preferida?: string; onFechar: () => void }) {
   const { state, update } = useStore()
-  const grupos = ids.map((id) => ({ id, pend: (state.notas[id] ?? []).filter((a) => a.nota === null) })).filter((g) => g.pend.length)
-  const primeira = grupos.find((g) => g.id === preferida) ?? grupos[0]
-  const [escolha, setEscolha] = useState(primeira ? `${primeira.id}\n${primeira.pend[0].id}` : '')
+  const pend = pendentesParaLancar(state, ids, hoje)
+  const [escolha, setEscolha] = useState(() => {
+    const p = pend.find((x) => x.materiaId === preferida) ?? pend[0]
+    return p ? chave(p) : ''
+  })
   const [texto, setTexto] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState<string>()
   const campo = useRef<HTMLInputElement>(null)
-  const erroId = useId()
+  const formId = useId()
+  const sel = pend.find((p) => chave(p) === escolha) ?? pend[0]
+  const rotulo = (p: Pendente) => `${siglaMateria(state, p.materiaId)} · ${p.avaliacao.nome}`
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault()
+  const lancar = (ev: FormEvent) => {
+    ev.preventDefault()
     const r = lerNota(texto)
+    if (!sel) return
     if (!r.ok || r.valor === null) { setErro(ERRO_NOTA); campo.current?.focus(); return }
-    const [materiaId, avId] = escolha.split('\n')
-    const a = state.notas[materiaId]?.find((x) => x.id === avId)
-    if (!a) return
-    update(lancarNota(materiaId, avId, r.valor))
-    onLancada(materiaId, `Nota ${fmtNum(r.valor)} lançada em ${materia(materiaId)?.sigla ?? materiaId} · ${a.nome}.`)
+    const { materiaId, avaliacao } = sel
+    const provas = provasPendentes(state, avaliacao.id)
+    update(lancarNotaPendente(materiaId, avaliacao.id, r.valor))
+    toast(`Nota ${fmtNum(r.valor)} lançada em ${rotulo(sel)}.`,
+      { acao: { rotulo: 'Desfazer', aoClicar: () => update(desfazerLancamento(materiaId, avaliacao.id, provas)) } })
+    onFechar()
   }
 
+  if (!sel) {
+    return (
+      <Dialog titulo="Lançar nota" onFechar={onFechar} rodape={<Button data-fechar>Fechar</Button>}>
+        <p className="nt-dlg-texto">Todas as avaliações já têm nota.</p>
+      </Dialog>
+    )
+  }
+  const provas = provasPendentes(state, sel.avaliacao.id).length
   return (
-    <form className="card nt-lancar" aria-label="Lançar nota" onSubmit={enviar} noValidate
-      onKeyDown={(e) => { if (e.key === 'Escape') onFechar() }}>
-      {grupos.length === 0 ? <>
-        <p className="nt-vazio">Todas as avaliações já têm nota.</p>
-        <button type="button" className="btn" onClick={onFechar} autoFocus>Fechar</button>
-      </> : <>
-        <label className="field nt-lancar-aval">Avaliação pendente
-          <select className="input" value={escolha} onChange={(e) => setEscolha(e.target.value)} autoFocus>
-            {/* sigla no texto da opção: com o select fechado, rótulo de optgroup não aparece e "Prova 2" fica ambíguo */}
-            {grupos.flatMap((g) => g.pend.map((a) => (
-              <option key={a.id} value={`${g.id}\n${a.id}`}>{materia(g.id)?.sigla ?? g.id} · {a.nome} ({fmtNum(a.peso)}%)</option>
-            )))}
-          </select>
-        </label>
-        <label className="field nt-lancar-nota">Nota (0–10)
-          <input ref={campo} className="input" type="text" inputMode="decimal" placeholder="Ex.: 7,5" value={texto}
-            aria-invalid={erro ? true : undefined} aria-describedby={erro ? erroId : undefined}
-            onChange={(e) => { setTexto(e.target.value); setErro('') }} />
-        </label>
-        <button type="submit" className="btn btn--primary">Lançar</button>
-        <button type="button" className="btn" onClick={onFechar}>Cancelar</button>
-        {erro && <p id={erroId} className="nt-erro nt-erro--linha" role="alert">{erro}</p>}
-      </>}
-    </form>
+    <Dialog titulo="Lançar nota" onFechar={onFechar}
+      rodape={<><Button data-fechar>Cancelar</Button><Button variante="primary" type="submit" form={formId}>Lançar nota</Button></>}>
+      <form id={formId} className="nt-form" noValidate onSubmit={lancar}>
+        <Field rotulo="Avaliação pendente"
+          dica={<>Vale {fmtNum(sel.avaliacao.peso)}%{sel.data && ` · ${diaCurto(sel.data)} (${relativo(sel.data, hoje).replace('atrasada ', '')})`}
+            {provas > 0 && '. A prova será marcada como feita.'}</>}>
+          <Select value={chave(sel)} onChange={(e) => setEscolha(e.target.value)}>
+            {GRUPOS.map(([g, nome]) => {
+              const itens = pend.filter((p) => p.grupo === g)
+              return itens.length > 0 && (
+                <optgroup key={g} label={nome}>
+                  {itens.map((p) => (
+                    <option key={chave(p)} value={chave(p)}>
+                      {rotulo(p)} ({fmtNum(p.avaliacao.peso)}%){p.data ? ` — ${diaCurto(p.data)}` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              )
+            })}
+          </Select>
+        </Field>
+        <Field rotulo="Nota (0 a 10)" erro={erro} dica={erro ? undefined : 'Vírgula ou ponto: 7,5 ou 7.5.'}>
+          <Input ref={campo} className="nt-in-nota" type="text" inputMode="decimal" placeholder="Ex.: 7,5" value={texto}
+            onChange={(e) => { setTexto(e.target.value); setErro(undefined) }}
+            onBlur={() => { const r = lerNota(texto); if (texto.trim() && !r.ok) setErro(ERRO_NOTA) }} />
+        </Field>
+      </form>
+    </Dialog>
   )
 }

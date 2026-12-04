@@ -1,6 +1,9 @@
 import { criarEstadoExemplo } from '@/data/seed'
 import type { Avaliacao } from '@/domain/types'
-import { calc, fmt, fmtEntrada, fmtNum, lerNota, lerPeso, passa, pct, pontos, projetar, ERRO_NOTA, ERRO_PESO } from './domain'
+import {
+  calc, dataDaAvaliacao, fmt, fmtEntrada, fmtNum, fmtPrecisa, inicioSimulador, lerNome, lerNota, lerPeso, numeroChave, passa, pendentesParaLancar,
+  pontos, porRisco, projetar, rotuloSituacao, situacaoAvaliacao, ERRO_NOME, ERRO_NOTA, ERRO_PESO,
+} from './domain'
 
 let n = 0
 const av = (peso: number, nota: number | null): Avaliacao => ({ id: `x${n++}`, nome: 'A', peso, nota })
@@ -91,7 +94,7 @@ describe('calc — ramos de RF-N4 (aceitação 2)', () => {
   })
 })
 
-describe('pontos, projeção e barra', () => {
+describe('pontos e projeção', () => {
   it('pontos na média = peso × nota / 100', () => {
     expect(pontos(av(30, 7.5))).toBe(2.25)
     expect(pontos(av(30, null))).toBeNull()
@@ -103,10 +106,6 @@ describe('pontos, projeção e barra', () => {
     expect(fmt(projetar(r, 6))).toBe('5,80')
     expect(passa(projetar(r, 6))).toBe(false)
     expect(passa(projetar(r, 6.4))).toBe(true) // exatamente a média necessária
-  })
-  it('barra limitada a 0–100%', () => {
-    expect(pct(5.65)).toBe('56.5%')
-    expect(pct(12)).toBe('100%')
   })
 })
 
@@ -136,5 +135,77 @@ describe('arredondamento da aprovação', () => {
   it('média 5,995 exibida como 6,00 é "passou" (decide sobre o valor exibido)', () => {
     const r = calc([{ id: 'a', nome: 'A', peso: 50, nota: 5.99 }, { id: 'b', nome: 'B', peso: 50, nota: 6 }])
     expect(r.msg).toBe('Média final 6,00, passou')
+  })
+})
+
+describe('número-chave, pílula e ordem por risco (visão geral)', () => {
+  const { notas } = criarEstadoExemplo()
+  it('"precisa de" arredonda para cima em 1 casa: tirar o número exibido sempre basta', () => {
+    expect(numeroChave(calc(notas.COM))).toEqual({ antes: 'precisa de', valor: '6,4' })
+    expect(numeroChave(calc(notas.MFO))).toEqual({ antes: 'precisa de', valor: '1,2' }) // 1,1666…
+    expect(fmtPrecisa(6.41)).toBe('6,5')
+    expect(fmtPrecisa(6.4)).toBe('6,4') // 6,4000000001 não vira 6,5
+    expect(fmtPrecisa(10)).toBe('10,0')
+    expect(numeroChave(calc([av(70, 2), av(30, null)]))).toEqual({ antes: 'precisa de', valor: '15,4' })
+  })
+  it('garantida, média final, pesos ≠ 100 e sem peso', () => {
+    expect(numeroChave(calc([av(80, 8), av(20, null)]))).toEqual({ antes: 'média 6,0', valor: 'garantida' })
+    expect(numeroChave(calc([av(50, 8), av(50, 7.5)]))).toEqual({ antes: 'média final', valor: '7,75' })
+    expect(numeroChave(calc([av(60, 10), av(30, null)]))).toEqual({ antes: 'os pesos somam', valor: '90%' }) // nunca "garantida"
+    expect(numeroChave(calc([]))).toBeNull()
+    expect(numeroChave(calc([av(0, null)]))).toBeNull()
+  })
+  it('pílula: Tranquilo/Atenção/Em risco enquanto falta; Aprovado/Abaixo de 6,0 quando fechou; Sem conclusão', () => {
+    expect(rotuloSituacao(calc(notas.COM))).toBe('Atenção')
+    expect(rotuloSituacao(calc([av(70, 2), av(30, null)]))).toBe('Em risco')
+    expect(rotuloSituacao(calc([av(50, 6), av(50, 7)]))).toBe('Aprovado')
+    expect(rotuloSituacao(calc([av(50, 5), av(50, 6)]))).toBe('Abaixo de 6,0')
+    expect(rotuloSituacao(calc([av(50, 5), av(40, null)]))).toBe('Sem conclusão')
+  })
+  it('ordena Em risco, Atenção, sem conclusão, Tranquilo; empate = quem precisa de mais', () => {
+    const itens = [
+      ['MFO', calc(notas.MFO)], ['EDA2', calc(notas.EDA2)], ['COM', calc(notas.COM)],
+      ['pesos', calc([av(50, 5)])], ['risco', calc([av(70, 2), av(30, null)])], ['vazia', calc([])],
+    ] as const
+    expect([...itens].sort((a, b) => porRisco(a[1], b[1])).map(([id]) => id)).toEqual(['risco', 'COM', 'pesos', 'vazia', 'EDA2', 'MFO'])
+  })
+  it('simulador começa no necessário, arredondado para cima ao passo 0,5 e limitado a 0–10', () => {
+    expect(inicioSimulador(calc(notas.COM))).toBe(6.5)
+    expect(inicioSimulador(calc(notas.MFO))).toBe(1.5)
+    expect(inicioSimulador(calc([av(80, 8), av(20, null)]))).toBe(0)
+    expect(inicioSimulador(calc([av(70, 2), av(30, null)]))).toBe(10)
+  })
+})
+
+describe('datas das avaliações (vínculo com entregas)', () => {
+  const s = criarEstadoExemplo()
+  it('data = a da última entrega vinculada; várias (ex.: Listas) são marcadas', () => {
+    expect(dataDaAvaliacao(s.entregas, 'mfo-p2')).toEqual({ data: '2026-12-04', varias: false })
+    expect(dataDaAvaliacao(s.entregas, 'eda2-listas')).toEqual({ data: '2026-12-03', varias: true })
+    expect(dataDaAvaliacao(s.entregas, 'mfo-p1')).toBeNull()
+  })
+  it('situação: lançada, aguardando nota (já passou), hoje, em N dias, pendente sem data', () => {
+    const pend = av(30, null)
+    expect(situacaoAvaliacao(av(30, 7), { data: '2026-11-01', varias: false }, '2026-12-02')).toEqual({ texto: 'lançada', tom: 'ok' })
+    expect(situacaoAvaliacao(pend, { data: '2026-12-01', varias: false }, '2026-12-02')).toEqual({ texto: 'aguardando nota', tom: 'warn' })
+    expect(situacaoAvaliacao(pend, { data: '2026-12-02', varias: false }, '2026-12-02').texto).toBe('hoje')
+    expect(situacaoAvaliacao(pend, { data: '2026-12-04', varias: false }, '2026-12-02').texto).toBe('em 2 dias')
+    expect(situacaoAvaliacao(pend, null, '2026-12-02')).toEqual({ texto: 'pendente', tom: 'neutro' })
+  })
+  it('"+ Lançar nota": pendentes de todas as matérias; as que já aconteceram (≤ hoje) primeiro, depois por data, sem data no fim', () => {
+    const s2 = { ...s, notas: { ...s.notas, MFO: [...s.notas.MFO, { id: 'sem', nome: 'Seminário', peso: 0, nota: null }] } }
+    const lista = pendentesParaLancar(s2, ['MFO', 'COM', 'EDA2'], '2026-12-07')
+    expect(lista.map((p) => [p.avaliacao.id, p.grupo])).toEqual([
+      ['mfo-p2', 'aconteceu'], ['com-t2', 'aconteceu'], // 04/12 e 07/12 (hoje conta como "aconteceu")
+      ['eda2-p2', 'proxima'], ['com-p2', 'proxima'], ['sem', 'sem-data'],
+    ])
+    expect(pendentesParaLancar(s2, ['EDA2'], '2026-12-07').map((p) => p.materiaId)).toEqual(['EDA2']) // só as matérias pedidas
+  })
+})
+
+describe('nome da avaliação', () => {
+  it('obrigatório, sem espaços nas pontas', () => {
+    expect(lerNome('  Seminário ')).toEqual({ ok: true, valor: 'Seminário' })
+    expect(lerNome('   ')).toEqual({ ok: false, erro: ERRO_NOME })
   })
 })

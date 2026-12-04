@@ -1,215 +1,244 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
-import { CHAVE_PREFS, StoreProvider, STORAGE_KEY } from '@/store/store'
-import { criarEstadoExemplo } from '@/data/seed'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { StoreProvider, STORAGE_KEY } from '@/store/store'
+import { criarEstadoExemplo, criarEstadoVazio } from '@/data/seed'
 import type { AppState } from '@/domain/types'
-import { confirmarExclusao } from '@/ui/feedback'
-import Page from '.'
+import { confirmarExclusao, toast } from '@/ui/feedback'
+import Notas from '.'
 
-vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
+vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(), toast: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
 
-const montar = (s: AppState = criarEstadoExemplo()) =>
-  render(<StoreProvider initial={s}><MemoryRouter><Page /></MemoryRouter></StoreProvider>)
-const resumo = () => within(screen.getByRole('complementary', { name: 'Resumo' }))
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 2, 10, 6)) })
+afterEach(() => { vi.useRealTimers(); vi.clearAllMocks() })
+
+function Onde() {
+  const l = useLocation()
+  return <p data-testid="url">{l.pathname + l.search}</p>
+}
+const montar = (url = '/notas', s: AppState = criarEstadoExemplo()) =>
+  render(
+    <StoreProvider initial={s}>
+      <MemoryRouter initialEntries={[url]}>
+        <Routes><Route path="/notas" element={<Notas />} /><Route path="*" element={<p>outra tela</p>} /></Routes>
+        <Onde />
+      </MemoryRouter>
+    </StoreProvider>,
+  )
+const url = () => screen.getByTestId('url').textContent
 const salvo = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!) as AppState
-const prefs = () => JSON.parse(localStorage.getItem(CHAVE_PREFS)!)
+const av = (s: AppState, m: string, id: string) => s.notas[m].find((a) => a.id === id)!
+const resumo = () => within(screen.getByRole('region', { name: 'Resumo' }))
+const ultimoDesfazer = () => vi.mocked(toast).mock.calls.at(-1)![1]!.acao!.aoClicar
 
-describe('Notas — visão tabela (A)', () => {
-  it('abas, resumo do seed, editar nota/peso, remover e adicionar atualizam o resumo', async () => {
+describe('Notas — visão geral', () => {
+  it('uma linha por matéria, da mais arriscada para a mais tranquila, com o número-chave; Enter abre a matéria e há volta', async () => {
     const u = userEvent.setup()
     montar()
-    const abas = screen.getAllByRole('tab')
-    expect(abas.map((t) => t.textContent)).toEqual(['MFO', 'COM', 'EDA II']) // fases mais avançadas primeiro, como no artefato
-    await u.click(screen.getByRole('tab', { name: 'MFO' }))
-    expect(screen.getByRole('heading', { name: 'MFO · Métodos Formais' })).toBeInTheDocument()
-    expect(resumo().getByText('Tranquilo')).toBeInTheDocument()
-    expect(resumo().getByText('8,07')).toBeInTheDocument()
-    expect(resumo().getByText('5,65')).toBeInTheDocument()
-    expect(resumo().getByText('em 70% do peso')).toBeInTheDocument()
-    expect(resumo().getByText('de 10')).toBeInTheDocument()
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent))
-      .toEqual(['Avaliação', 'Peso (%)', 'Nota (0–10)', 'Pontos na média', 'Situação', 'Remover'])
-    expect(resumo().getByText('Precisa de média 1,17 no que falta (30% do peso)')).toBeInTheDocument()
-    expect(screen.getByText('Média ≥ 6,0 e frequência ≥ 75%.')).toBeInTheDocument()
-    const linha = (nome: string) => screen.getByRole('textbox', { name: `Nota de ${nome}` }).closest('tr')!
-    expect(within(linha('Prova 1')).getByText('2,25')).toBeInTheDocument()
-    expect(within(linha('Prova 1')).getByText('lançada')).toBeInTheDocument()
-    expect(within(linha('Prova 2')).getByText('pendente')).toBeInTheDocument()
+    expect(screen.getByText('3 matérias · 1 em atenção · 4 avaliações pendentes')).toBeInTheDocument()
+    const linhas = within(screen.getByRole('list', { name: /mais arriscada/ })).getAllByRole('link')
+    expect(linhas.map((l) => l.textContent!.split(' ')[0])).toEqual(['COM', 'EDA', 'MFO'])
+    expect(linhas[0]).toHaveAccessibleName(/^COM Compiladores precisa de 6,4 Precisa de média 6,40 no que falta \(50% do peso\) Atenção$/)
+    expect(within(linhas[2]).getByText('1,2')).toBeInTheDocument()
+    expect(within(linhas[2]).getByText('Tranquilo')).toBeInTheDocument()
 
-    // nota com vírgula
-    await u.type(screen.getByRole('textbox', { name: 'Nota de Prova 2' }), '6,5')
-    expect(resumo().getByText('Média final 7,60, passou')).toBeInTheDocument()
-    expect(within(linha('Prova 2')).getByText('1,95')).toBeInTheDocument()
-    expect(salvo().notas.MFO.find((a) => a.nome === 'Prova 2')!.nota).toBe(6.5)
-
-    // peso ≠ 100 → aviso
-    const peso = screen.getByRole('textbox', { name: 'Peso de Prova 2' })
-    await u.clear(peso)
-    await u.type(peso, '40')
-    expect(screen.getByText('Os pesos somam 110% — ajuste para 100%.')).toBeInTheDocument()
-
-    // remover
-    const conf = vi.mocked(confirmarExclusao).mockResolvedValueOnce(false)
-    await u.click(screen.getByRole('button', { name: 'Remover Trabalho 1' }))
-    expect(conf).toHaveBeenCalledTimes(1) // tem nota lançada: pede confirmação
-    expect(screen.getByRole('button', { name: 'Remover Trabalho 1' })).toBeInTheDocument() // cancelou: nada removido
-    conf.mockResolvedValueOnce(true)
-    await u.click(screen.getByRole('button', { name: 'Remover Trabalho 1' }))
-    expect(screen.queryByRole('textbox', { name: 'Nota de Trabalho 1' })).not.toBeInTheDocument()
-    expect(screen.getByText('Os pesos somam 90% — ajuste para 100%.')).toBeInTheDocument()
-
-    // adicionar (nome obrigatório; peso validado)
-    await u.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Digite o nome da avaliação.')
-    await u.type(screen.getByRole('textbox', { name: 'Nova avaliação' }), 'Seminário')
-    await u.type(screen.getByRole('textbox', { name: 'Peso (%)' }), '150{Enter}')
-    expect(screen.getByRole('alert')).toHaveTextContent('Digite um peso de 0 a 100.')
-    await u.clear(screen.getByRole('textbox', { name: 'Peso (%)' }))
-    await u.type(screen.getByRole('textbox', { name: 'Peso (%)' }), '10')
-    await u.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(within(linha('Seminário')).getByText('pendente')).toBeInTheDocument()
-    expect(screen.queryByText(/Os pesos somam/)).not.toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Nova avaliação' })).toHaveValue('')
+    linhas[0].focus()
+    await u.keyboard('{Enter}')
+    expect(url()).toBe('/notas?m=COM')
+    expect(screen.getByRole('heading', { level: 1, name: 'COM · Compiladores' })).toBeInTheDocument()
+    await u.click(screen.getByRole('link', { name: 'Todas as matérias' }))
+    expect(url()).toBe('/notas')
   })
 
-  it('COM: Atenção; setas do teclado trocam de aba', async () => {
+  it('vazio: "Escolher matérias" e sem "Lançar nota"; matéria fora do semestre tem volta', async () => {
     const u = userEvent.setup()
-    montar()
-    screen.getByRole('tab', { name: 'MFO' }).focus()
-    await u.keyboard('{ArrowRight}')
-    const com = screen.getByRole('tab', { name: 'COM' })
-    expect(com).toHaveAttribute('aria-selected', 'true')
-    expect(com).toHaveFocus()
-    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('COM')
-    expect(resumo().getByText('Atenção')).toBeInTheDocument()
-    expect(resumo().getByText('2,80')).toBeInTheDocument()
-    expect(resumo().getByText('5,60')).toBeInTheDocument()
-    expect(resumo().getByText('Precisa de média 6,40 no que falta (50% do peso)')).toBeInTheDocument()
-  })
+    const { unmount } = montar('/notas', criarEstadoVazio())
+    expect(screen.getByText('Nenhuma matéria neste semestre')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Escolher matérias' })).toHaveAttribute('href', '/curso')
+    expect(screen.queryByRole('button', { name: 'Lançar nota' })).toBeNull()
+    unmount()
 
-  it('nota fora de 0–10 é rejeitada com mensagem acessível e não é gravada', async () => {
-    const u = userEvent.setup()
-    montar()
-    await u.click(screen.getByRole('tab', { name: 'EDA II' }))
-    const nota = screen.getByRole('textbox', { name: 'Nota de Prova 2' })
-    await u.type(nota, '10,5')
-    expect(nota).toHaveAttribute('aria-invalid', 'true')
-    expect(nota).toHaveAccessibleDescription('Digite uma nota de 0 a 10 (ex.: 7,5).')
-    expect(salvo().notas.EDA2.find((a) => a.id === 'eda2-p2')!.nota).toBe(10) // último valor válido digitado ("10,")
-    await u.clear(nota)
-    expect(nota).not.toHaveAttribute('aria-invalid')
-    expect(salvo().notas.EDA2.find((a) => a.id === 'eda2-p2')!.nota).toBeNull() // vazio = pendente
-    await u.type(nota, 'abc')
-    expect(screen.getByText('Digite uma nota de 0 a 10 (ex.: 7,5).')).toBeInTheDocument()
-    expect(salvo().notas.EDA2.find((a) => a.id === 'eda2-p2')!.nota).toBeNull()
+    montar('/notas?m=TEG')
+    expect(screen.getByText('Essa matéria não está no semestre atual')).toBeInTheDocument()
+    await u.click(screen.getByRole('link', { name: 'Ver todas as notas' }))
+    expect(url()).toBe('/notas')
   })
 })
 
-describe('Notas — visão simulador (B)', () => {
-  it('alterna e persiste a visão; slider altera "Média final · passa/não passa"', async () => {
+describe('Notas — matéria', () => {
+  it('resumo com o número-chave, simulador embutido, data e situação de cada avaliação e a regra com as faltas', async () => {
     const u = userEvent.setup()
-    montar()
-    await u.click(screen.getByRole('button', { name: 'Simulador' }))
-    expect(screen.getByRole('button', { name: 'Simulador' })).toHaveAttribute('aria-pressed', 'true')
-    expect(prefs().notas).toBe('simulador')
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    montar('/notas?m=COM')
+    expect(resumo().getByText('precisa de')).toBeInTheDocument()
+    expect(resumo().getByText('6,4')).toBeInTheDocument()
+    expect(resumo().getByText('Atenção')).toBeInTheDocument()
+    const slider = resumo().getByRole('slider', { name: 'E se eu tirar 6,5 no que falta (50%)?' }) // começa no necessário
+    expect(resumo().getByRole('status')).toHaveTextContent('Média final 6,05passa')
+    fireEvent.change(slider, { target: { value: '6' } })
+    expect(resumo().getByRole('status')).toHaveTextContent('Média final 5,80não passa')
+    fireEvent.change(slider, { target: { value: '7' } })
+    expect(resumo().getByRole('status')).toHaveTextContent('Média final 6,30passa')
 
-    const com = within(screen.getByRole('region', { name: 'COM' }))
-    expect(com.getByText('Compiladores')).toBeInTheDocument()
-    expect(com.getByText('Atenção')).toBeInTheDocument()
-    expect(com.getByText('2,80')).toBeInTheDocument()
-    expect(com.getByText('5,60')).toBeInTheDocument()
-    expect(com.getByText('Precisa de média 6,40 no que falta (50% do peso)')).toBeInTheDocument()
-    const slider = com.getByRole('slider', { name: 'E se eu tirar 7,00 no que falta (50%)?' })
-    expect(com.getByRole('status')).toHaveTextContent('Média final: 6,30 · passa')
-    fireEvent.change(slider, { target: { value: '5' } })
-    expect(com.getByRole('status')).toHaveTextContent('Média final: 5,30 · não passa')
-    expect(com.getByRole('slider', { name: 'E se eu tirar 5,00 no que falta (50%)?' })).toHaveAttribute('aria-valuetext', '5,00')
+    const linha = (nome: string) => screen.getByRole('textbox', { name: `Nota de ${nome}` }).closest('tr')!
+    expect(within(linha('Prova 1')).getByText('lançada')).toBeInTheDocument()
+    expect(within(linha('Prova 1')).getByText('1,75')).toBeInTheDocument()
+    expect(within(linha('Prova 2')).getByText('Seg 14/12')).toBeInTheDocument() // data da prova vinculada
+    expect(within(linha('Prova 2')).getByText('em 12 dias')).toBeInTheDocument()
 
-    const mfo = within(screen.getByRole('region', { name: 'MFO' }))
-    expect(mfo.getByText('5,65')).toBeInTheDocument()
-    expect(mfo.getByText('Tranquilo')).toBeInTheDocument()
-    expect(mfo.getAllByRole('listitem').map((li) => li.textContent))
-      .toEqual(['Prova 1 · 30%7,5', 'Prova 2 · 30%—', 'Trabalho 1 · 20%8', 'Listas · 20%9'])
-    expect(mfo.getByRole('status')).toHaveTextContent('Média final: 7,75 · passa') // slider de MFO segue em 7
-    const eda = within(screen.getByRole('region', { name: 'EDA II' }))
-    expect(eda.getByText('Precisa de média 3,17 no que falta (30% do peso)')).toBeInTheDocument()
+    expect(screen.getByText(/Aprovação: média ≥ 6,0 e presença ≥ 75%/)).toHaveTextContent('Você tem 0 faltas registradas em COM.')
+    await u.click(screen.getByRole('link', { name: 'Ver faltas e disciplina' }))
+    expect(url()).toBe('/disciplinas/COM')
+  })
+
+  it('tabela: valores viram campo; pesos ≠ 100 tiram o veredito e "Ajustar pesos" resolve; inválido fica "não salvo"', async () => {
+    const u = userEvent.setup()
+    montar('/notas?m=COM')
+    const peso = screen.getByRole('textbox', { name: 'Peso de Prova 2 (%)' })
+    await u.clear(peso)
+    await u.type(peso, '25')
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull() // grava ao sair do campo, como numa planilha
+    await u.keyboard('{Enter}')
+    expect(av(salvo(), 'COM', 'com-p2').peso).toBe(25)
+    expect(resumo().getByText('os pesos somam')).toBeInTheDocument()
+    expect(resumo().getByText('90%')).toBeInTheDocument()
+    expect(resumo().getByText('Sem conclusão')).toBeInTheDocument()
+    expect(resumo().queryByText(/garantid/i)).toBeNull()
+    expect(resumo().queryByRole('slider')).toBeNull()
+
+    await u.click(resumo().getByRole('button', { name: 'Ajustar pesos' }))
+    const dlg = within(screen.getByRole('dialog', { name: 'Ajustar pesos de COM' }))
+    expect(dlg.getByRole('status')).toHaveTextContent('Soma: 90%. Faltam 10% para os pesos somarem 100%.')
+    const p1 = dlg.getByRole('textbox', { name: 'Prova 1 (%)' })
+    await u.clear(p1)
+    await u.type(p1, '200')
+    await u.click(dlg.getByRole('button', { name: 'Salvar pesos' }))
+    expect(p1).toHaveAccessibleDescription('Digite um peso de 0 a 100.')
+    await u.clear(p1)
+    await u.type(p1, '45')
+    expect(dlg.getByRole('status')).toHaveTextContent('Soma: 100%. Os pesos somam 100%.')
+    await u.click(dlg.getByRole('button', { name: 'Salvar pesos' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(toast).toHaveBeenCalledWith('Pesos de COM salvos. Os pesos somam 100%.')
+    expect(resumo().getByText('precisa de')).toBeInTheDocument()
+
+    const nota = screen.getByRole('textbox', { name: 'Nota de Prova 2' })
+    await u.type(nota, '11')
+    await u.tab()
+    expect(nota).toHaveValue('11')
+    expect(nota).toHaveAttribute('aria-invalid', 'true')
+    expect(nota).toHaveAccessibleDescription('Não salvo. Digite uma nota de 0 a 10 (ex.: 7,5).')
+    expect(av(salvo(), 'COM', 'com-p2').nota).toBeNull()
+    await u.click(nota)
+    await u.keyboard('{Escape}')
+    expect(nota).toHaveValue('')
+    expect(nota).not.toHaveAttribute('aria-invalid')
+    await u.type(nota, '7,')
+    await u.tab()
+    expect(nota).toHaveValue('7') // normalizado
+    expect(av(salvo(), 'COM', 'com-p2').nota).toBe(7)
+    await u.clear(nota)
+    await u.type(nota, '7,5')
+    await u.tab()
+    expect(av(salvo(), 'COM', 'com-p2').nota).toBe(7.5)
+
+    const nome = screen.getByRole('textbox', { name: 'Nome de Trabalho 2' })
+    await u.clear(nome)
+    await u.tab()
+    expect(nome).toHaveAccessibleDescription('Não salvo. Digite o nome da avaliação.')
+    await u.type(nome, 'Seminário ')
+    await u.tab()
+    expect(av(salvo(), 'COM', 'com-t2').nome).toBe('Seminário')
+    expect(screen.getByRole('textbox', { name: 'Nota de Seminário' })).toBeInTheDocument()
+  })
+
+  it('"Adicionar avaliação" sugere o peso que falta; remover pede confirmação quando há nota e oferece Desfazer', async () => {
+    const u = userEvent.setup()
+    const s = criarEstadoExemplo()
+    s.notas.COM = s.notas.COM.map((a) => (a.id === 'com-p2' ? { ...a, peso: 25 } : a))
+    montar('/notas?m=COM', s)
+    await u.click(screen.getByRole('button', { name: 'Adicionar avaliação' }))
+    const dlg = within(screen.getByRole('dialog', { name: 'Adicionar avaliação em COM' }))
+    expect(dlg.getByRole('textbox', { name: 'Peso (%)' })).toHaveValue('10')
+    await u.click(dlg.getByRole('button', { name: 'Adicionar avaliação' }))
+    expect(dlg.getByRole('textbox', { name: 'Nome' })).toHaveAccessibleDescription('Digite o nome da avaliação.')
+    await u.type(dlg.getByRole('textbox', { name: 'Nome' }), 'Seminário')
+    await u.click(dlg.getByRole('button', { name: 'Adicionar avaliação' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Nota de Seminário' })).toBeInTheDocument()
+    expect(resumo().getByText('precisa de')).toBeInTheDocument() // somou 100%
+
+    vi.mocked(confirmarExclusao).mockResolvedValueOnce(false)
+    await u.click(screen.getByRole('button', { name: 'Remover Prova 1' }))
+    expect(confirmarExclusao).toHaveBeenCalledWith('Remover “Prova 1”?', 'A nota 5 será perdida.')
+    expect(screen.getByRole('textbox', { name: 'Nota de Prova 1' })).toBeInTheDocument()
+    vi.mocked(confirmarExclusao).mockResolvedValueOnce(true)
+    await u.click(screen.getByRole('button', { name: 'Remover Prova 1' }))
+    expect(screen.queryByRole('textbox', { name: 'Nota de Prova 1' })).toBeNull()
+    expect(toast).toHaveBeenLastCalledWith('“Prova 1” removida.', expect.anything())
+    act(() => ultimoDesfazer()())
+    expect(screen.getAllByRole('textbox', { name: /^Nota de / })[0]).toHaveAccessibleName('Nota de Prova 1') // volta no lugar
+
+    await u.click(screen.getByRole('button', { name: 'Remover Seminário' })) // sem nota nem vínculo: sem pergunta
+    expect(confirmarExclusao).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('textbox', { name: 'Nota de Seminário' })).toBeNull()
+  })
+
+  it('matéria sem avaliações: estado neutro com "Cadastrar avaliações" (peso sugerido 100)', async () => {
+    const u = userEvent.setup()
+    const s = criarEstadoExemplo()
+    s.status.OP1 = 'doing'
+    montar('/notas?m=OP1', s)
+    expect(resumo().getByText('Nenhuma avaliação cadastrada ainda.')).toBeInTheDocument()
+    expect(resumo().queryByText('Em risco')).toBeNull()
+    await u.click(resumo().getByRole('button', { name: 'Cadastrar avaliações' }))
+    expect(within(screen.getByRole('dialog', { name: 'Adicionar avaliação em OP I' })).getByRole('textbox', { name: 'Peso (%)' })).toHaveValue('100')
   })
 })
 
 describe('Notas — "+ Lançar nota"', () => {
-  it('lança nota numa avaliação pendente, valida e mostra a matéria na tabela', async () => {
+  it('lista as pendentes (as que já aconteceram primeiro), aceita vírgula, avisa com toast, marca a prova como feita e desfaz', async () => {
+    vi.setSystemTime(new Date(2026, 11, 8, 10, 0)) // MFO Prova 2 (04/12) e COM Trabalho 2 (07/12) já aconteceram
     const u = userEvent.setup()
     montar()
-    const botao = screen.getByRole('button', { name: '+ Lançar nota' })
-    await u.click(botao)
-    expect(botao).toHaveAttribute('aria-expanded', 'true')
-    const form = within(screen.getByRole('form', { name: 'Lançar nota' }))
-    const select = form.getByRole('combobox', { name: 'Avaliação pendente' })
-    expect(select).toHaveFocus()
-    expect(select).toHaveDisplayValue('MFO · Prova 2 (30%)') // pendente da aba atual
-    expect(form.getAllByRole('option').map((o) => o.textContent))
-      .toEqual(['MFO · Prova 2 (30%)', 'COM · Trabalho 2 (15%)', 'COM · Prova 2 (35%)', 'EDA II · Prova 2 (30%)'])
-    await u.selectOptions(select, 'COM · Trabalho 2 (15%)')
-    await u.click(form.getByRole('button', { name: 'Lançar' }))
-    expect(form.getByRole('alert')).toHaveTextContent('Digite uma nota de 0 a 10 (ex.: 7,5).')
-    await u.type(form.getByRole('textbox', { name: 'Nota (0–10)' }), '8,5{Enter}')
+    await u.click(screen.getByRole('button', { name: 'Lançar nota' }))
+    const dlg = within(screen.getByRole('dialog', { name: 'Lançar nota' }))
+    const sel = dlg.getByRole('combobox', { name: 'Avaliação pendente' })
+    expect(within(sel).getAllByRole('group').map((g) => g.getAttribute('label'))).toEqual(['Já aconteceram', 'Próximas'])
+    expect(within(sel).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'MFO · Prova 2 (30%) — Sex 04/12', 'COM · Trabalho 2 (15%) — Seg 07/12', 'EDA II · Prova 2 (30%) — Qui 10/12', 'COM · Prova 2 (35%) — Seg 14/12',
+    ])
+    expect(sel).toHaveAccessibleDescription(/A prova será marcada como feita/)
 
-    expect(screen.queryByRole('form', { name: 'Lançar nota' })).not.toBeInTheDocument()
-    expect(botao).toHaveFocus()
-    expect(screen.getByText('Nota 8,5 lançada em COM · Trabalho 2.')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'COM' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('textbox', { name: 'Nota de Trabalho 2' })).toHaveValue('8,5')
-    expect(salvo().notas.COM.find((a) => a.id === 'com-t2')!.nota).toBe(8.5)
+    const nota = dlg.getByRole('textbox', { name: 'Nota (0 a 10)' })
+    await u.click(dlg.getByRole('button', { name: 'Lançar nota' }))
+    expect(nota).toHaveAccessibleDescription('Digite uma nota de 0 a 10 (ex.: 7,5).')
+    expect(nota).toHaveFocus()
+    await u.type(nota, '7,5{Enter}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(av(salvo(), 'MFO', 'mfo-p2').nota).toBe(7.5)
+    expect(salvo().entregas.find((e) => e.id === 'e3')!.entregue).toBe(true)
+    expect(toast).toHaveBeenCalledWith('Nota 7,5 lançada em MFO · Prova 2.', { acao: { rotulo: 'Desfazer', aoClicar: expect.any(Function) } })
+    expect(screen.getByText('3 matérias · 1 em atenção · 3 avaliações pendentes')).toBeInTheDocument()
+
+    act(() => ultimoDesfazer()())
+    expect(av(salvo(), 'MFO', 'mfo-p2').nota).toBeNull()
+    expect(salvo().entregas.find((e) => e.id === 'e3')!.entregue).toBe(false)
   })
 
-  it('Esc fecha; sem pendentes mostra aviso', async () => {
+  it('aberto numa matéria, já vem nela; sem pendentes, avisa', async () => {
     const u = userEvent.setup()
     const s = criarEstadoExemplo()
-    for (const id of Object.keys(s.notas)) s.notas[id] = s.notas[id].map((a) => ({ ...a, nota: a.nota ?? 5 }))
-    montar(s)
-    await u.click(screen.getByRole('button', { name: '+ Lançar nota' }))
-    expect(screen.getByText('Todas as avaliações já têm nota.')).toBeInTheDocument()
-    await u.keyboard('{Escape}')
-    expect(screen.queryByRole('form', { name: 'Lançar nota' })).not.toBeInTheDocument()
+    montar('/notas?m=COM', s)
+    await u.click(screen.getByRole('button', { name: 'Lançar nota' }))
+    expect(screen.getByRole('combobox', { name: 'Avaliação pendente' })).toHaveDisplayValue('COM · Trabalho 2 (15%) — Seg 07/12')
   })
-})
 
-describe('Notas — estados vazios', () => {
-  it('matéria sem avaliações: estado vazio nas duas visões, ação leva ao formulário', async () => {
+  it('sem avaliações pendentes: o diálogo avisa', async () => {
     const u = userEvent.setup()
     const s = criarEstadoExemplo()
-    s.notas.EDA2 = []
-    s.prefs.notas = 'simulador'
-    montar(s)
-    const eda = within(screen.getByRole('region', { name: 'EDA II' }))
-    expect(eda.getByText('Nenhuma avaliação cadastrada.')).toBeInTheDocument()
-    expect(eda.queryByRole('slider')).not.toBeInTheDocument()
-    await u.click(eda.getByRole('button', { name: 'Adicionar avaliações' }))
-    expect(screen.getByRole('tab', { name: 'EDA II' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByText('Nenhuma avaliação em EDA II ainda. Adicione a primeira abaixo.')).toBeInTheDocument()
-    expect(screen.getByText('Adicione avaliações para ver o resumo.')).toBeInTheDocument()
-    expect(screen.queryByText(/Os pesos somam/)).not.toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Nova avaliação' })).toHaveFocus()
-  })
-
-  it('avaliação com peso 0 (criada por Entregas) aparece e dispara aviso se soma ≠ 100', async () => {
-    const s = criarEstadoExemplo()
-    s.notas.EDA2 = [{ id: 'nova', nome: 'Lista 7', peso: 0, nota: null }]
-    montar(s)
-    await userEvent.click(screen.getByRole('tab', { name: 'EDA II' }))
-    expect(screen.getByRole('textbox', { name: 'Peso de Lista 7' })).toHaveValue('0')
-    expect(screen.getByText('Os pesos somam 0% — ajuste para 100%.')).toBeInTheDocument()
-    expect(screen.getByText('Nenhuma avaliação com peso ainda.')).toBeInTheDocument() // e não "Média final 0,00 · Em risco"
-    expect(screen.queryByText('Em risco')).toBeNull()
-  })
-
-  it('nenhuma matéria cursando: orienta ir ao Mapa', () => {
-    const s = criarEstadoExemplo()
-    for (const id of Object.keys(s.status)) if (s.status[id] === 'doing') s.status[id] = 'none'
-    montar(s)
-    expect(screen.getByRole('link', { name: 'Mapa de matérias' })).toHaveAttribute('href', '/mapa')
-    expect(screen.queryByRole('button', { name: '+ Lançar nota' })).not.toBeInTheDocument()
+    for (const m of ['MFO', 'COM', 'EDA2']) s.notas[m] = s.notas[m].map((a) => ({ ...a, nota: a.nota ?? 8 }))
+    montar('/notas', s)
+    await u.click(screen.getByRole('button', { name: 'Lançar nota' }))
+    expect(within(screen.getByRole('dialog', { name: 'Lançar nota' })).getByText('Todas as avaliações já têm nota.')).toBeInTheDocument()
   })
 })
