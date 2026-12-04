@@ -7,3 +7,5 @@
 3. **`prefs.notas` sem uso.** A fusão Tabela/Simulador (PLANO.md) aposentou a preferência; o tipo `Preferencias.notas` e `prefsPadrao().notas` ficaram intactos (não editei `domain/types.ts` nem `data/seed.ts`). Pode remover numa migração de preferências quando convier.
 
 4. **URL estável da matéria em Notas:** `#/notas?m=<materiaId>` (ex.: `#/notas?m=COM`). Hoje, Disciplinas e Semana podem linkar direto. `#/disciplinas/<materiaId>` é a ficha da disciplina.
+
+5. **Rolar ao topo ao trocar de rota (casca).** Ir da lista para a matéria/disciplina (`?m=` ou `/:id`) mantém a rolagem da tela anterior. Hoje as listas são curtas e quase não aparece, mas o certo é a casca (`src/app/Shell.tsx`) zerar a rolagem quando `pathname`/`search` mudam (sem `scrollTo` em jsdom: use `window.scrollTo?.(0, 0)`).
