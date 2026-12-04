@@ -114,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!(await confirmar('Apagar sua conta e todos os seus dados?',
       `Isto apaga definitivamente a conta ${user.email ?? ''} e tudo o que ela guardou (matérias, aulas, entregas, notas e histórico), na nuvem e neste navegador. Antes, vamos baixar uma cópia em JSON. Não dá para desfazer.`,
       'Apagar meus dados'))) return { ok: false }
+    await antesDeSair.current?.() // nada fica na fila para recriar a linha depois de apagada; a cópia abaixo sai completa
     const lido = await supabase.from(TABELA).select('estado').eq('user_id', user.id).maybeSingle()
     if (lido.error) return { ok: false, mensagem: 'Não consegui ler seus dados para fazer a cópia de segurança. Nada foi apagado; tente de novo.' }
     if (lido.data) baixar(`organizador-cc-nuvem-${hojeISO()}.json`, JSON.stringify(lido.data.estado, null, 2))

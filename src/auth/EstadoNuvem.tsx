@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { User } from '@supabase/supabase-js'
 import type { AppState, Documento } from '@/domain/types'
 import { criarEstadoVazio } from '@/data/seed'
-import { StoreProvider, estadoEmMemoria, semPrefs } from '@/store/store'
+import { StoreProvider, carregar, estadoEmMemoria, semPrefs } from '@/store/store'
 import { carregarDoc } from '@/store/migracao'
 import { baixar, exportarBackup } from '@/lib/backup'
 import { supabase } from './supabase'
@@ -139,7 +139,7 @@ function criarMotor(uid: string, tela: Tela) {
         case 'local': base = d.rev; fila = semPrefs(d.estado); tela.mostrar(d.estado); definir('salvando'); void bombear(); break
         case 'conflito': fila = semPrefs(d.local); tela.mostrar(d.local); definir('conflito'); mostrarConflito({ remoto: d.remoto, rev: d.rev }); break
         case 'criar': { definir('salvo'); const m = dadosDoModoLocal(); if (m) tela.oferta(m); else tela.mostrar(criarEstadoVazio()); break }
-        case 'somente-leitura': { const l = lerLocalConta(uid); tela.mostrar(l?.ok ? l.estado : criarEstadoVazio()); somenteLeitura(d.motivo); break }
+        case 'somente-leitura': tela.mostrar(carregar(uid)); somenteLeitura(d.motivo); break // cópia deste navegador, só para ver
       }
     },
 
