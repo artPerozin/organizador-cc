@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Materia, StatusMateria } from '@/domain/types'
 import { materia } from '@/domain/selectors'
 import { useStore } from '@/store/store'
+import { confirmar } from '@/ui/feedback'
 import { Segmented } from '@/ui/Segmented'
 import { marcar, mudarVisao } from './actions'
 import { Creditos } from './Comuns'
@@ -14,9 +15,19 @@ export default function Page() {
   const { state, update } = useStore()
   const [selId, setSelId] = useState('TEG') // compartilhada entre as visões
   const calc = useMemo(() => calcular(state.status), [state.status])
+  /** Sair de "cursando" esconde aulas, entregas e notas da matéria nos outros módulos: avisa antes. */
+  const onMarcar = async (st: StatusMateria) => {
+    if (state.status[selId] === 'doing' && st !== 'doing') {
+      const aulas = state.aulas.filter((a) => a.materiaId === selId).length
+      const entregas = state.entregas.filter((e) => e.materiaId === selId).length
+      if (aulas + entregas > 0 && !(await confirmar(`Tirar ${selId} de "Cursando"?`,
+        `${aulas} aula(s) e ${entregas} entrega(s) dela deixam de aparecer na Grade, em Entregas e em Notas. Os dados são mantidos se você voltar a marcar como Cursando.`, 'Tirar de Cursando'))) return
+    }
+    update(marcar(selId, st))
+  }
   const props = {
     sel: materia(selId) as Materia, calc, status: state.status,
-    onSelect: setSelId, onMarcar: (st: StatusMateria) => update(marcar(selId, st)),
+    onSelect: setSelId, onMarcar,
   }
   return (
     <main className="page mapa">

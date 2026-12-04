@@ -1,16 +1,20 @@
-import type { CSSProperties } from 'react'
+import { confirmarExclusao } from '@/ui/feedback'
+import { useState, type CSSProperties } from 'react'
+import type { Aula } from '@/domain/types'
 import { useStore } from '@/store/store'
 import { entregasDoDia } from '@/domain/selectors'
 import { diaCurto, diaMes, diaSemanaLongo, toISO } from '@/lib/datas'
 import { removerAula } from './actions'
 import { aulasDoDia, diasDaSemana, HORAS, hhmm, materiasDoSemestre, NOMES_DIA, posicaoAgora, posicaoBloco, siglaNome } from './domain'
 import { ChipEntrega } from './Chip'
+import { EditarAula } from './FormAula'
 
 const pos = (vars: Record<string, number>) => vars as CSSProperties
 
 /** Visão grade (Semana·A): Seg–Sáb × 07:00–21:00, chips de entrega no topo do dia, linha "agora". */
 export function Grade({ semana, agora }: { semana: string; agora: Date }) {
   const { state, update } = useStore()
+  const [editando, setEditando] = useState<Aula | null>(null)
   const hoje = toISO(agora)
   const dias = diasDaSemana(semana)
   const tons = new Map(materiasDoSemestre(state).map((m, i) => [m.id, i % 3]))
@@ -37,8 +41,8 @@ export function Grade({ semana, agora }: { semana: string; agora: Date }) {
                 const p = posicaoBloco(a.inicio, a.fim)
                 if (!p) return null
                 const { sigla, nome } = siglaNome(a.materiaId)
-                const remover = () => {
-                  if (window.confirm(`Remover a aula de ${sigla} (${NOMES_DIA[a.dia]}, ${a.inicio}–${a.fim}) de todas as semanas?`)) update(removerAula(a.id))
+                const remover = async () => {
+                  if (await confirmarExclusao(`Remover a aula de ${sigla}?`, `${NOMES_DIA[a.dia]}, ${a.inicio}–${a.fim}. Ela some de todas as semanas.`)) update(removerAula(a.id))
                 }
                 return (
                   <li key={a.id} className={`sem-bloco sem-tom-${tons.get(a.materiaId) ?? 0}`} style={pos({ '--ini': p.ini, '--dur': p.dur })}>
@@ -46,6 +50,10 @@ export function Grade({ semana, agora }: { semana: string; agora: Date }) {
                     <div className="sem-bloco-nome">{nome}</div>
                     <div className="sem-bloco-info">{a.inicio}–{a.fim}{a.sala && ` · ${a.sala}`}</div>
                     {a.professor && <div className="sem-bloco-info">{a.professor}</div>}
+                    <button type="button" className="sem-bloco-x sem-bloco-e" onClick={() => setEditando(a)}
+                      aria-label={`Editar aula de ${sigla}, ${NOMES_DIA[a.dia]} ${a.inicio}–${a.fim}`} title="Editar aula">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>
+                    </button>
                     <button type="button" className="sem-bloco-x" onClick={remover}
                       aria-label={`Remover aula de ${sigla}, ${NOMES_DIA[a.dia]} ${a.inicio}–${a.fim}`} title="Remover aula">×</button>
                   </li>
@@ -58,6 +66,7 @@ export function Grade({ semana, agora }: { semana: string; agora: Date }) {
           </div>
         ))}
       </div>
+      {editando && <EditarAula aula={editando} onFechar={() => setEditando(null)} />}
       {fora > 0 && <p className="sem-aviso" role="note">{fora} aula(s) fora do horário 07:00–22:00 não aparece(m) na grade; veja na Agenda.</p>}
     </section>
   )

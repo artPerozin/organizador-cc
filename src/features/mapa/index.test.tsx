@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { CURRICULO } from '@/data/curriculo'
 import { criarEstadoInicial } from '@/data/seed'
 import { StoreProvider, STORAGE_KEY } from '@/store/store'
+import { confirmar } from '@/ui/feedback'
 import Page from '.'
+
+vi.mock('@/ui/feedback', () => ({ confirmar: vi.fn(async () => true), confirmarExclusao: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
 
 const renderPage = (visao: 'fase' | 'area' = 'fase') => {
   const s = criarEstadoInicial()
@@ -125,5 +128,19 @@ describe('Mapa — visão por área (B)', () => {
     expect(sel).toHaveTextContent('Escolha qual optativa vai fazer')
     expect(within(sel).getByText('Nenhum')).toBeInTheDocument()
     expect(within(sel).getByText('Nada')).toBeInTheDocument()
+  })
+})
+
+describe('Mapa — sair de "Cursando"', () => {
+  it('pede confirmação quando a matéria tem aulas/entregas; recusar mantém o status', async () => {
+    renderPage()
+    await userEvent.click(screen.getByRole('button', { name: 'Métodos Formais — Cursando' }))
+    const painel = screen.getByRole('complementary', { name: 'Detalhes da matéria' })
+    vi.mocked(confirmar).mockResolvedValueOnce(false)
+    await userEvent.click(within(painel).getByRole('button', { name: 'Cursei' }))
+    expect(confirmar).toHaveBeenCalledWith('Tirar MFO de "Cursando"?', expect.stringContaining('aula(s)'), 'Tirar de Cursando')
+    expect(salvo().status.MFO).toBe('doing')
+    await userEvent.click(within(painel).getByRole('button', { name: 'Cursei' }))
+    await vi.waitFor(() => expect(salvo().status.MFO).toBe('done'))
   })
 })

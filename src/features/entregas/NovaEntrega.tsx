@@ -1,13 +1,15 @@
 import { useId, useState, type FormEvent } from 'react'
+import type { Entrega } from '@/domain/types'
 import { materia } from '@/domain/selectors'
 import { materiasCursando, useStore } from '@/store/store'
-import { adicionar } from './actions'
-import { NOVA_AVALIACAO, RASCUNHO_VAZIO, TIPOS, validar, type CampoErro, type Erros, type Rascunho } from './domain'
+import { sucesso } from '@/ui/feedback'
+import { adicionar, editar } from './actions'
+import { NOVA_AVALIACAO, RASCUNHO_VAZIO, rascunhoDe, TIPOS, validar, type CampoErro, type Erros, type Rascunho } from './domain'
 
-/** Formulário "Nova entrega" (RF-E6). Com `onCancelar` é o painel aberto pelo "+ Nova entrega" do calendário. */
-export function NovaEntrega({ onSalvo, onCancelar }: { onSalvo?: () => void; onCancelar?: () => void }) {
+/** Formulário de entrega (RF-E6): "Nova entrega" ou, com `entrega`, "Editar entrega". Com `onCancelar` abre focado (painel/modal). */
+export function NovaEntrega({ entrega, onSalvo, onCancelar }: { entrega?: Entrega; onSalvo?: () => void; onCancelar?: () => void }) {
   const { state, update } = useStore()
-  const [r, setR] = useState<Rascunho>(RASCUNHO_VAZIO)
+  const [r, setR] = useState<Rascunho>(() => (entrega ? rascunhoDe(entrega) : RASCUNHO_VAZIO))
   const [erros, setErros] = useState<Erros>({})
   const [aviso, setAviso] = useState('')
   const id = useId()
@@ -35,9 +37,10 @@ export function NovaEntrega({ onSalvo, onCancelar }: { onSalvo?: () => void; onC
       ev.currentTarget.querySelector<HTMLElement>(`[name="${primeiro}"]`)?.focus()
       return
     }
-    update(adicionar(atual))
-    setR(RASCUNHO_VAZIO)
-    setAviso(`Entrega "${atual.titulo.trim()}" salva.`)
+    update(entrega ? editar(entrega.id, atual) : adicionar(atual))
+    const msg = `Entrega "${atual.titulo.trim()}" ${entrega ? 'atualizada' : 'criada'}.`
+    if (!entrega) { setR(RASCUNHO_VAZIO); setAviso(msg) }
+    sucesso(msg)
     onSalvo?.()
   }
 
@@ -46,7 +49,7 @@ export function NovaEntrega({ onSalvo, onCancelar }: { onSalvo?: () => void; onC
 
   return (
     <aside className="card ent-form" aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`}>Nova entrega</h2>
+      <h2 id={`${id}-h`}>{entrega ? 'Editar entrega' : 'Nova entrega'}</h2>
       <form noValidate onSubmit={salvar}>
         <div className="ent-campo">
           <label className="field">Título
@@ -115,7 +118,7 @@ export function NovaEntrega({ onSalvo, onCancelar }: { onSalvo?: () => void; onC
             value={r.observacao} onChange={(e) => mudar('observacao', e.target.value)} />
         </label>
         <div className="ent-botoes">
-          <button type="submit" className="btn btn--primary">Salvar entrega</button>
+          <button type="submit" className="btn btn--primary">{entrega ? 'Salvar alterações' : 'Salvar entrega'}</button>
           {onCancelar && <button type="button" className="btn" onClick={onCancelar}>Cancelar</button>}
         </div>
         {/* live region sempre montada (sem display:none) para o leitor de tela anunciar */}

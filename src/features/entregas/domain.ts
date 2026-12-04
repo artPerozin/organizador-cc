@@ -96,3 +96,24 @@ export function validar(r: Rascunho): Erros {
   if (r.valeNota && r.avaliacao === NOVA_AVALIACAO && !r.novaAvaliacao.trim()) erros.novaAvaliacao = 'Informe o nome da nova avaliação.'
   return erros
 }
+
+// ---- Quadro (estilo Trello) ----
+export type Coluna = 'fazer' | 'fazendo' | 'entregue'
+export const COLUNAS: { id: Coluna; rotulo: string }[] = [
+  { id: 'fazer', rotulo: 'A fazer' },
+  { id: 'fazendo', rotulo: 'Em andamento' },
+  { id: 'entregue', rotulo: 'Entregue' },
+]
+export const colunaDe = (e: Entrega): Coluna => (e.entregue ? 'entregue' : (e.etapa ?? 'fazer'))
+/** Colunas ordenadas por data/hora; atrasada é só um selo no cartão, não uma coluna. */
+/** Posição manual (`ordem`) primeiro; sem ela, por data/hora. */
+export const ordenar = (es: Entrega[]) => [...es].sort((a, b) =>
+  a.ordem !== undefined && b.ordem !== undefined ? a.ordem - b.ordem
+    : a.ordem !== undefined ? -1 : b.ordem !== undefined ? 1 : porData(a, b))
+export const porColuna = (es: Entrega[]) => COLUNAS.map((c) => ({ ...c, itens: ordenar(es.filter((e) => colunaDe(e) === c.id)) }))
+
+/** Entrega existente -> rascunho do formulário de edição. Sem avaliação vinculada, "Nova avaliação…" fica só como opção. */
+export const rascunhoDe = (e: Entrega): Rascunho => ({
+  titulo: e.titulo, materiaId: e.materiaId, tipo: e.tipo, data: e.data, hora: e.hora, valeNota: e.valeNota,
+  avaliacao: e.avaliacaoId ?? '', novaAvaliacao: '', observacao: e.observacao,
+})

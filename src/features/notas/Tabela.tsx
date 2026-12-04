@@ -1,4 +1,5 @@
 // Visão A (Notas-A): abas por matéria, tabela de avaliações e resumo. RF-N1, N2, N3, N5.
+import { confirmarExclusao } from '@/ui/feedback'
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useStore } from '@/store/store'
 import { materia } from '@/domain/selectors'
@@ -60,9 +61,10 @@ export function Tabela({ ids, atual, onTab, focarNovo }:
                         <td className="nt-num">{p === null ? '—' : fmt(p)}</td>
                         <td className={a.nota === null ? 'nt-st' : 'nt-st nt-st--ok'}>{a.nota === null ? 'pendente' : 'lançada'}</td>
                         <td><button type="button" className="nt-remover" aria-label={`Remover ${a.nome}`}
-                          onClick={() => {
+                          onClick={async () => {
                             const vinc = state.entregas.filter((e) => e.avaliacaoId === a.id).length
-                            if ((a.nota !== null || vinc > 0) && !window.confirm(`Remover "${a.nome}"?${a.nota !== null ? ' A nota lançada será perdida.' : ''}${vinc ? ` ${vinc} entrega(s) deixarão de valer nota.` : ''}`)) return
+                            if ((a.nota !== null || vinc > 0) && !(await confirmarExclusao(`Remover "${a.nome}"?`,
+                              `${a.nota !== null ? 'A nota lançada será perdida. ' : ''}${vinc ? `${vinc} entrega(s) deixarão de valer nota.` : ''}`.trim()))) return
                             update(removerAvaliacao(atual, a.id))
                           }}>×</button></td>
                       </tr>

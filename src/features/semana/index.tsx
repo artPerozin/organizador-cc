@@ -4,7 +4,7 @@ import { useStore } from '@/store/store'
 import { Segmented } from '@/ui/Segmented'
 import { addDias, hoje, inicioSemana, nomeMes, toISO } from '@/lib/datas'
 import type { Preferencias } from '@/domain/types'
-import { definirVisao } from './actions'
+import { definirPeriodo, definirVisao } from './actions'
 import { faixaSemana } from './domain'
 import { Grade } from './Grade'
 import { Agenda, MateriasSemestre, MiniCalendario } from './Agenda'
@@ -46,7 +46,8 @@ export default function Page() {
   const visao = state.prefs.semana
   const [semana, setSemana] = useState(() => inicioSemana(hoje()))
   const [mes, setMes] = useState(() => mesDe(hoje()))
-  const [periodo, setPeriodo] = useState<Periodo>('semana')
+  const periodo = state.prefs.semanaPeriodo
+  const setPeriodo = (p: Periodo) => update(definirPeriodo(p))
   const [formAberto, setFormAberto] = useState(false)
   const focoRef = useRef<HTMLSelectElement>(null)
   const botaoAulaRef = useRef<HTMLButtonElement>(null)

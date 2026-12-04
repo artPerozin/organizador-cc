@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { STORAGE_KEY, StoreProvider } from '@/store/store'
 import { criarEstadoInicial } from '@/data/seed'
@@ -15,6 +15,9 @@ const blocos = (dia: string) =>
   within(screen.getByRole('list', { name: `Aulas de ${dia}` })).queryAllByRole('listitem')
     .map((li) => `${li.querySelector('.sem-bloco-sigla')?.textContent} ${li.querySelector('.sem-bloco-info')?.textContent}`)
 const cabecalho = (texto: string) => screen.getByText(texto).parentElement as HTMLElement
+
+vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(async () => true), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
+import { confirmar, confirmarExclusao } from '@/ui/feedback'
 
 beforeEach(() => {
   // shouldAdvanceTime: o asyncWrapper do Testing Library espera um setTimeout(0) real entre eventos.
@@ -65,12 +68,12 @@ describe('Semana · grade', () => {
 
   it('remove aula só depois de confirmar', async () => {
     const { user } = montar()
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.mocked(confirmarExclusao).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
     const botao = () => screen.getByRole('button', { name: 'Remover aula de MFO, Segunda 08:00–10:00' })
     await user.click(botao())
     expect(blocos('Segunda, 30/11')).toEqual(['MFO 08:00–10:00'])
     await user.click(botao())
-    expect(blocos('Segunda, 30/11')).toEqual([])
+    await waitFor(() => expect(blocos('Segunda, 30/11')).toEqual([]))
     expect(salvo().aulas.map((a) => a.id)).not.toContain('a1')
   })
 
@@ -232,5 +235,39 @@ describe('Semana · mês (ADR 0004)', () => {
     await user.click(screen.getByRole('button', { name: 'Semana' }))
     expect(screen.getByText('30/11 – 05/12')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Grade semanal' })).toBeInTheDocument()
+  })
+})
+
+describe('Semana · editar aula, sobreposição e período', () => {
+  it('edita uma aula pela grade e mantém o id', async () => {
+    const { user } = montar()
+    await user.click(screen.getByRole('button', { name: 'Editar aula de MFO, Segunda 08:00–10:00' }))
+    const f = within(screen.getByRole('complementary', { name: 'Editar aula' }))
+    expect(f.getByLabelText('Sala')).toHaveValue(salvo().aulas.find((a) => a.id === 'a1')!.sala)
+    await user.clear(f.getByLabelText('Sala'))
+    await user.type(f.getByLabelText('Sala'), 'Z-9')
+    await user.click(f.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Editar aula' })).toBeNull())
+    expect(salvo().aulas.find((a) => a.id === 'a1')).toMatchObject({ sala: 'Z-9', dia: 1, inicio: '08:00' })
+    expect(salvo().aulas).toHaveLength(6)
+  })
+
+  it('aula sobreposta pede confirmação; recusar não salva', async () => {
+    const { user } = montar()
+    vi.mocked(confirmar).mockResolvedValueOnce(false)
+    const f = within(screen.getByRole('complementary', { name: 'Adicionar aula' }))
+    await user.selectOptions(f.getByLabelText('Matéria'), 'COM')
+    await user.type(f.getByLabelText('Sala'), 'X-1') // Segunda 08:00–10:00 já é de MFO
+    await user.click(f.getByRole('button', { name: 'Salvar aula' }))
+    expect(confirmar).toHaveBeenCalledWith('Horário sobreposto', expect.stringContaining('MFO'), 'Salvar mesmo assim')
+    expect(salvo()?.aulas ?? criarEstadoInicial().aulas).toHaveLength(6)
+    await user.click(f.getByRole('button', { name: 'Salvar aula' }))
+    await waitFor(() => expect(salvo().aulas).toHaveLength(7))
+  })
+
+  it('Semana | Mês persiste nas preferências', async () => {
+    const { user } = montar()
+    await user.click(screen.getByRole('button', { name: 'Mês' }))
+    expect(salvo().prefs.semanaPeriodo).toBe('mes')
   })
 })

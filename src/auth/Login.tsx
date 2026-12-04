@@ -29,6 +29,9 @@ export function Login() {
   return (
     <main className="login">
       <form className="card login-card" onSubmit={enviar} noValidate aria-labelledby="login-titulo">
+        <span className="nav-logo login-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l4 4 10-10" /></svg>
+        </span>
         <h1 id="login-titulo">{modo === 'entrar' ? 'Entrar no Organizador CC' : 'Criar sua conta'}</h1>
         <p className="login-sub">Seus dados ficam salvos na sua conta e acompanham você em qualquer aparelho.</p>
         <div className="login-grupo">

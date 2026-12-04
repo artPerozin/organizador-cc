@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { criarEstadoInicial } from '@/data/seed'
 import type { AppState } from '@/domain/types'
 import { StoreProvider, STORAGE_KEY } from '@/store/store'
+import { confirmarExclusao, sucesso } from '@/ui/feedback'
 import Page from '.'
+
+vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] }) // só o relógio: userEvent segue com timers reais
@@ -18,61 +21,115 @@ function montar(ajuste: (s: AppState) => void = () => {}) {
   return userEvent.setup()
 }
 const salvo = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY)!)
-const grupo = (nome: string) => screen.getByRole('region', { name: nome })
-const form = () => within(screen.getByRole('complementary', { name: 'Nova entrega' }))
+const col = (nome: string) => screen.getByRole('region', { name: nome })
+const form = () => within(screen.getByRole('complementary', { name: /entrega$/ }))
 const h1 = () => screen.getByRole('heading', { level: 1 })
-// checkboxes dos itens (fora do "Vale nota" do formulário)
-const itens = () => screen.queryAllByRole('checkbox').filter((c) => c.closest('section'))
-const tituloDo = (c: HTMLElement) => c.closest('label')!.querySelector('.ent-titulo')!.textContent
+const cards = (nome: string) => within(col(nome)).queryAllByRole('listitem')
+const titulos = (nome: string) => cards(nome).map((li) => li.querySelector('.ent-card-titulo')!.textContent)
+beforeEach(() => vi.clearAllMocks())
+const abrirNova = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: '+ Nova entrega' }))
 
-describe('Entregas · visão lista (A)', () => {
-  it('grupos do seed, toggle de entregue e filtros por tipo/matéria', async () => {
+const abrir = (user: ReturnType<typeof userEvent.setup>, li: HTMLElement) => user.click(within(li).getByRole('button'))
+const dt = () => ({ data: {} as Record<string, string>, setData(k: string, v: string) { this.data[k] = v }, getData(k: string) { return this.data[k] ?? '' }, effectAllowed: '' })
+
+describe('Entregas · quadro (estilo Trello)', () => {
+  it('listas do seed, cartão com selos, mover pelo detalhe e filtros', async () => {
     const user = montar()
     expect(h1()).toHaveTextContent('Entregas e provas 6 pendentes')
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
-      ['Atrasadas · 1', 'Esta semana · 2', 'Próximas · 3', 'Entregues · 1', 'Nova entrega'])
-    const lista5 = within(grupo('Atrasadas')).getByRole('checkbox', { name: /^Lista 5 · EDA II/ })
-    expect(lista5.closest('label')).toHaveTextContent('Lista 5 · EDA IIListaSeg 30/11 · 23:59atrasada há 2 diasparte de Listas (20%)')
-    expect(within(grupo('Atrasadas')).getByText('atrasada há 2 dias')).toHaveClass('ent-rel--atrasada')
-    expect(within(grupo('Esta semana')).getByRole('checkbox', { name: /^Prova 2 · MFO/ }).closest('label')).toHaveTextContent('Sex 04/12 · 08:00em 2 diasvale 30%')
-    expect(within(grupo('Entregues')).getByRole('checkbox', { name: /^Lista 5 · MFO/ })).toBeChecked()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['A fazer 6', 'Em andamento 0', 'Entregue 1'])
+    expect(titulos('Entregue')).toEqual(['Lista 5'])
+    const lista5 = cards('A fazer').find((li) => li.textContent?.includes('EDA II') && li.textContent?.includes('Lista 5'))!
+    expect(lista5).toHaveTextContent('30/11 23:59')
+    expect(lista5.querySelector('.ent-selo--atrasada')).not.toBeNull()
+    expect(lista5.querySelector('.ent-etiqueta--lista')).not.toBeNull()
 
-    // RF-E3: marcar move para Entregues, recalcula contagens e rótulo
-    await user.click(screen.getByRole('checkbox', { name: /^Lista 6 · EDA II/ }))
+    await abrir(user, lista5)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Mover Lista 5 para' }), 'fazendo')
+    expect(sucesso).toHaveBeenCalledWith('"Lista 5" movida para Em andamento.')
+    expect(titulos('Em andamento')).toEqual(['Lista 5'])
+    expect(salvo().entregas.find((e) => e.id === 'e1')).toMatchObject({ entregue: false, etapa: 'fazendo' })
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Mover Lista 5 para' }), 'entregue')
     expect(h1()).toHaveTextContent('5 pendentes')
-    expect(within(grupo('Entregues')).getByRole('checkbox', { name: /^Lista 6 · EDA II/ })).toBeChecked()
-    expect(within(grupo('Entregues')).getByRole('heading')).toHaveTextContent('Entregues · 2')
-    expect(within(grupo('Esta semana')).getByRole('heading')).toHaveTextContent('Esta semana · 1')
-    expect(screen.getByRole('checkbox', { name: /^Lista 6 · EDA II/ }).closest('label')).toHaveTextContent('entregue')
-    // desmarcar volta; marcar a atrasada esconde o grupo vazio
-    await user.click(screen.getByRole('checkbox', { name: /^Lista 6 · EDA II/ }))
-    expect(within(grupo('Esta semana')).getByRole('heading')).toHaveTextContent('Esta semana · 2')
-    await user.click(lista5)
-    expect(screen.queryByRole('region', { name: 'Atrasadas' })).toBeNull()
     expect(salvo().entregas.find((e) => e.id === 'e1')!.entregue).toBe(true)
+    await user.click(form().getByRole('button', { name: 'Cancelar' }))
 
-    // RF-E5: chips com aria-pressed e select de matéria
     const tipos = within(screen.getByRole('group', { name: 'Filtrar por tipo' }))
-    expect(tipos.getAllByRole('button').map((b) => b.textContent)).toEqual(['Todos', 'Listas', 'Trabalhos', 'Provas'])
     await user.click(tipos.getByRole('button', { name: 'Provas' }))
     expect(tipos.getByRole('button', { name: 'Provas' })).toHaveAttribute('aria-pressed', 'true')
-    expect(tipos.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'false')
-    expect(itens()).toHaveLength(3)
+    expect(cards('A fazer')).toHaveLength(3)
     const materia = screen.getByRole('combobox', { name: 'Filtrar por matéria' })
-    expect(within(materia).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas', 'MFO', 'COM', 'EDA II'])
     await user.selectOptions(materia, 'COM')
-    expect(itens().map(tituloDo)).toEqual(['Prova 2 · COM'])
-    await user.click(tipos.getByRole('button', { name: 'Todos' }))
-    expect(itens().map(tituloDo)).toEqual(['Trabalho 2 · COM', 'Prova 2 · COM'])
+    expect(titulos('A fazer')).toEqual(['Prova 2'])
     await user.selectOptions(materia, 'MFO')
     await user.click(tipos.getByRole('button', { name: 'Trabalhos' }))
-    expect(screen.getByText('Nenhuma entrega com esses filtros.')).toBeInTheDocument()
+    expect(screen.getAllByText(/Nada aqui/)).toHaveLength(3)
+  })
+
+  it('arrastar e soltar: entre listas e na posição exata', () => {
+    montar()
+    const [a, b] = cards('A fazer')
+    const d = dt()
+    fireEvent.dragStart(b, { dataTransfer: d })
+    fireEvent.dragOver(col('Em andamento'), { dataTransfer: d })
+    fireEvent.drop(col('Em andamento'), { dataTransfer: d })
+    expect(cards('Em andamento')).toHaveLength(1)
+    const d2 = dt()
+    fireEvent.dragStart(a, { dataTransfer: d2 })
+    const alvo = cards('Em andamento')[0]
+    // jsdom não tem DragEvent (sem clientY): MouseEvent no lugar. clientY -1 = metade de cima do cartão (retângulo zerado) → insere antes dele.
+    const ev = new MouseEvent('dragover', { bubbles: true, cancelable: true, clientY: -1 })
+    Object.defineProperty(ev, 'dataTransfer', { value: d2 })
+    fireEvent(alvo, ev)
+    fireEvent.drop(col('Em andamento'), { dataTransfer: d2 })
+    expect(titulos('Em andamento')).toEqual([a, b].map((li) => li.querySelector('.ent-card-titulo')!.textContent))
+    expect(salvo().entregas.filter((e) => e.etapa === 'fazendo')).toHaveLength(2)
+  })
+
+  it('adiciona cartão pela própria lista, com validação', async () => {
+    const user = montar()
+    const lista = within(col('Em andamento'))
+    await user.click(lista.getByRole('button', { name: /Adicionar um cartão/ }))
+    await user.click(lista.getByRole('button', { name: 'Adicionar cartão' }))
+    expect(lista.getByRole('alert')).toHaveTextContent('Informe o título.')
+    await user.type(lista.getByRole('textbox', { name: 'Título do cartão' }), 'Lista 9{Enter}')
+    expect(titulos('Em andamento')).toEqual(['Lista 9'])
+    expect(salvo().entregas.at(-1)).toMatchObject({ titulo: 'Lista 9', tipo: 'Lista', etapa: 'fazendo', entregue: false })
+    expect(sucesso).toHaveBeenCalledWith('Cartão "Lista 9" adicionado.')
+    expect(within(col('Entregue')).queryByRole('button', { name: /Adicionar um cartão/ })).toBeNull()
+  })
+
+  it('edita pelo cartão (modal), mantém a lista e avisa', async () => {
+    const user = montar()
+    await abrir(user, cards('A fazer').find((li) => li.textContent?.includes('Trabalho 2'))!)
+    const titulo = form().getByRole('textbox', { name: 'Título' })
+    expect(titulo).toHaveValue('Trabalho 2')
+    await user.clear(titulo)
+    await user.type(titulo, 'Trabalho 2 revisado')
+    await user.click(form().getByRole('button', { name: 'Salvar alterações' }))
+    expect(screen.queryByRole('complementary')).toBeNull()
+    expect(titulos('A fazer')).toContain('Trabalho 2 revisado')
+    expect(salvo().entregas.find((e) => e.titulo === 'Trabalho 2 revisado')).toMatchObject({ entregue: false })
+    expect(sucesso).toHaveBeenCalledWith('Entrega "Trabalho 2 revisado" atualizada.')
+  })
+
+  it('exclui só depois de confirmar; cancelar não remove', async () => {
+    const user = montar()
+    vi.mocked(confirmarExclusao).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const total = salvo().entregas.length
+    await abrir(user, cards('A fazer').find((li) => li.textContent?.includes('Lista 6'))!)
+    await user.click(screen.getByRole('button', { name: 'Excluir entrega' }))
+    expect(salvo().entregas).toHaveLength(total)
+    await user.click(screen.getByRole('button', { name: 'Excluir entrega' }))
+    expect(salvo().entregas).toHaveLength(total - 1)
+    expect(salvo().entregas.some((e) => e.titulo === 'Lista 6')).toBe(false)
+    expect(sucesso).toHaveBeenCalledWith('"Lista 6" excluída.')
   })
 })
 
 describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
   it('valida obrigatórios com erro acessível e a nova entrega aparece nas duas visões', async () => {
     const user = montar()
+    await abrirNova(user)
     const titulo = form().getByRole('textbox', { name: 'Título' })
     expect(titulo).toHaveAttribute('placeholder', 'Ex.: Lista 7')
     await user.click(form().getByRole('button', { name: 'Salvar entrega' }))
@@ -94,11 +151,10 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
     await user.type(form().getByRole('textbox', { name: 'Observação' }), 'Cap. 4')
     await user.click(form().getByRole('button', { name: 'Salvar entrega' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent('Entrega "Lista 7" salva.')
+    expect(sucesso).toHaveBeenCalledWith('Entrega "Lista 7" criada.')
     expect(h1()).toHaveTextContent('7 pendentes')
-    expect(within(grupo('Próximas')).getByRole('checkbox', { name: /^Lista 7 · MFO/ }).closest('label')).toHaveTextContent('Sex 11/12 · 23:59em 9 dias')
+    expect(titulos('A fazer')).toContain('Lista 7')
     expect(salvo().entregas.at(-1)).toMatchObject({ titulo: 'Lista 7', materiaId: 'MFO', tipo: 'Lista', observacao: 'Cap. 4', valeNota: false, avaliacaoId: null })
-    expect(titulo).toHaveValue('')
 
     await user.click(screen.getByRole('button', { name: 'Calendário' }))
     expect(salvo().prefs.entregas).toBe('calendario')
@@ -107,6 +163,7 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
 
   it('sem matéria cursando, matéria é exigida', async () => {
     const user = montar((s) => { for (const id of ['MFO', 'COM', 'EDA2']) s.status[id] = 'done' })
+    await abrirNova(user)
     expect(form().getByRole('combobox', { name: 'Matéria' })).toHaveTextContent('Nenhuma matéria cursando')
     await user.click(form().getByRole('button', { name: 'Salvar entrega' }))
     expect(form().getByRole('combobox', { name: 'Matéria' })).toHaveAccessibleDescription('Escolha a matéria.')
@@ -114,6 +171,7 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
 
   it('"Vale nota" habilita a avaliação; "Nova avaliação…" pede o nome, cria em Notas e vincula', async () => {
     const user = montar()
+    await abrirNova(user)
     const av = form().getByRole('combobox', { name: 'Avaliação em Notas' })
     expect(av).toBeDisabled()
     await user.click(form().getByRole('checkbox', { name: 'Vale nota' }))
@@ -136,14 +194,14 @@ describe('Entregas · formulário "Nova entrega" (RF-E6)', () => {
     expect(salvo().notas.COM.at(-1)).toEqual({ id: 'com-av1', nome: 'Seminário', peso: 0, nota: null })
     expect(salvo().notas.COM).toHaveLength(5)
     expect(salvo().entregas.at(-1)).toMatchObject({ titulo: 'Seminário', materiaId: 'COM', valeNota: true, avaliacaoId: 'com-av1' })
-    expect(screen.getByRole('checkbox', { name: /^Seminário · COM/ }).closest('label')).toHaveTextContent('vale 0%')
+    expect(within(col('A fazer')).getByText('Seminário')).toBeInTheDocument()
+    expect(col('A fazer')).toHaveTextContent('vale 0%')
 
-    // a avaliação criada passa a ser opção da matéria; desmarcar "Vale nota" desabilita de novo
+    // a avaliação criada passa a ser opção da matéria
+    await abrirNova(user)
     await user.click(form().getByRole('checkbox', { name: 'Vale nota' }))
     await user.selectOptions(form().getByRole('combobox', { name: 'Matéria' }), 'COM')
-    expect(within(av).getByRole('option', { name: 'Seminário (0%)' })).toBeInTheDocument()
-    await user.click(form().getByRole('checkbox', { name: 'Vale nota' }))
-    expect(av).toBeDisabled()
+    expect(within(form().getByRole('combobox', { name: 'Avaliação em Notas' })).getByRole('option', { name: 'Seminário (0%)' })).toBeInTheDocument()
   })
 })
 
@@ -205,8 +263,8 @@ describe('Entregas · visão calendário (B)', () => {
     expect(painel.getByText('Trabalho 3 · EDA II')).toBeInTheDocument()
 
     // volta para a lista pela preferência
-    await user.click(screen.getByRole('button', { name: 'Lista' }))
-    expect(salvo().prefs.entregas).toBe('lista')
+    await user.click(screen.getByRole('button', { name: 'Quadro' }))
+    expect(salvo().prefs.entregas).toBe('quadro')
     expect(h1()).toHaveTextContent('7 pendentes')
   })
 })

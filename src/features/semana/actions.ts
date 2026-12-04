@@ -15,3 +15,9 @@ export const definirSemestre = (p: Partial<Semestre>) => (s: AppState): AppState
 
 export const definirVisao = (semana: Preferencias['semana']) => (s: AppState): AppState =>
   ({ ...s, prefs: { ...s.prefs, semana } })
+
+export const editarAula = (id: string, dados: Omit<Aula, 'id'>) => (s: AppState): AppState =>
+  ({ ...s, aulas: s.aulas.map((a) => (a.id === id ? { ...dados, id } : a)) })
+
+export const definirPeriodo = (semanaPeriodo: Preferencias['semanaPeriodo']) => (s: AppState): AppState =>
+  ({ ...s, prefs: { ...s.prefs, semanaPeriodo } })

@@ -1,18 +1,20 @@
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode, type Ref } from 'react'
 import type { Aula } from '@/domain/types'
 import { useStore } from '@/store/store'
-import { adicionarAula, definirSemestre } from './actions'
-import { materiasDoSemestre, NOMES_DIA, validarAula, validarSemestre, type ErrosAula, type RascunhoAula } from './domain'
+import { Modal } from '@/ui/Modal'
+import { confirmar, sucesso } from '@/ui/feedback'
+import { adicionarAula, definirSemestre, editarAula } from './actions'
+import { conflitoAula, materiasDoSemestre, NOMES_DIA, rascunhoDeAula, siglaNome, validarAula, validarSemestre, type ErrosAula, type RascunhoAula } from './domain'
 
 type Campo = keyof RascunhoAula
 const VAZIO: RascunhoAula = { materiaId: '', dia: '1', inicio: '08:00', fim: '10:00', sala: '', professor: '' }
 
 /** RF-S7 + RF-S8 (cartão lateral da Semana·A). `focoRef` vai no primeiro campo (botão "+ Aula"). */
-export function FormAula({ focoRef, onFechar }: { focoRef?: Ref<HTMLSelectElement>; onFechar?: () => void }) {
+export function FormAula({ focoRef, onFechar, aula }: { focoRef?: Ref<HTMLSelectElement>; onFechar?: () => void; aula?: Aula }) {
   const { state, update } = useStore()
   const uid = useId()
   const materias = materiasDoSemestre(state)
-  const [r, setR] = useState(VAZIO)
+  const [r, setR] = useState(() => (aula ? rascunhoDeAula(aula) : VAZIO))
   const [erros, setErros] = useState<ErrosAula>({})
   const [aviso, setAviso] = useState('')
   const materiaId = materias.some((m) => m.id === r.materiaId) ? r.materiaId : materias[0]?.id ?? ''
@@ -39,7 +41,7 @@ export function FormAula({ focoRef, onFechar }: { focoRef?: Ref<HTMLSelectElemen
     </div>
   )
 
-  const salvar = (ev: FormEvent<HTMLFormElement>) => {
+  const salvar = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     const dados = { ...r, materiaId }
     const e = validarAula(dados, materias.map((m) => m.id))
@@ -51,16 +53,23 @@ export function FormAula({ focoRef, onFechar }: { focoRef?: Ref<HTMLSelectElemen
       return
     }
     const dia = Number(dados.dia) as Aula['dia']
-    update(adicionarAula({ materiaId, dia, inicio: dados.inicio, fim: dados.fim, sala: dados.sala.trim(), professor: dados.professor.trim() }))
-    setR({ ...dados, sala: '', professor: '' })
+    const outra = conflitoAula(dados, state.aulas, aula?.id)
+    if (outra && !(await confirmar('Horário sobreposto',
+      `${siglaNome(outra.materiaId).sigla} já tem aula ${NOMES_DIA[outra.dia]}, ${outra.inicio}–${outra.fim}. Salvar mesmo assim?`, 'Salvar mesmo assim'))) return
+    const dadosAula = { materiaId, dia, inicio: dados.inicio, fim: dados.fim, sala: dados.sala.trim(), professor: dados.professor.trim() }
     const sigla = materias.find((m) => m.id === materiaId)?.sigla
-    setAviso(`Aula de ${sigla} salva: ${NOMES_DIA[dia]}, ${dados.inicio}–${dados.fim}.`)
+    update(aula ? editarAula(aula.id, dadosAula) : adicionarAula(dadosAula))
+    const msg = `Aula de ${sigla} ${aula ? 'atualizada' : 'salva'}: ${NOMES_DIA[dia]}, ${dados.inicio}–${dados.fim}.`
+    sucesso(msg)
+    if (aula) { onFechar?.(); return }
+    setR({ ...dados, sala: '', professor: '' })
+    setAviso(msg)
   }
 
   return (
-    <aside aria-label="Adicionar aula" className="card sem-form">
+    <aside aria-label={aula ? 'Editar aula' : 'Adicionar aula'} className="card sem-form">
       <div className="sem-form-head">
-        <h2>Adicionar aula</h2>
+        <h2>{aula ? 'Editar aula' : 'Adicionar aula'}</h2>
         {onFechar && <button type="button" className="btn" onClick={onFechar}>Fechar</button>}
       </div>
       <form noValidate onSubmit={salvar}>
@@ -81,10 +90,10 @@ export function FormAula({ focoRef, onFechar }: { focoRef?: Ref<HTMLSelectElemen
         </div>
         {linha('sala', 'Sala', <input type="text" required placeholder="Ex.: F-205" {...campo('sala')} />)}
         {linha('professor', 'Professor(a)', <input type="text" placeholder="Opcional" {...campo('professor')} />)}
-        <button type="submit" className="btn btn--primary">Salvar aula</button>
+        <button type="submit" className="btn btn--primary">{aula ? 'Salvar alterações' : 'Salvar aula'}</button>
         <p role="status" className="sem-ok">{aviso}</p>
       </form>
-      <PeriodoSemestre />
+      {!aula && <PeriodoSemestre />}
     </aside>
   )
 }
@@ -112,5 +121,14 @@ function PeriodoSemestre() {
       </div>
       {erro && <p id={`${uid}-erro`} role="alert" className="sem-erro">{erro}</p>}
     </div>
+  )
+}
+
+/** Edita uma aula existente em modal (grade e agenda). */
+export function EditarAula({ aula, onFechar }: { aula: Aula; onFechar: () => void }) {
+  return (
+    <Modal titulo="Editar aula" onFechar={onFechar}>
+      <FormAula aula={aula} onFechar={onFechar} />
+    </Modal>
   )
 }

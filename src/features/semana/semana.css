@@ -106,3 +106,6 @@
   .sem-ag-titulo{flex-basis:100%}
 }
 .sem-aviso{margin:8px 4px 0;font-size:12px;color:var(--muted)}
+
+.sem-bloco-e{right:30px}
+.sem-bloco{padding-right:60px}

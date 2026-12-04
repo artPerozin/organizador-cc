@@ -14,3 +14,10 @@ Dependências: contrato `notas` (somente append de Avaliacao). Não importa de `
 - **Formulário:** matéria pré-selecionada (1ª cursando, como o select do artefato); avaliações = todas de `notas[materia]` (o artefato mostra um recorte ilustrativo) + "Nova avaliação…", que exige o nome e cria `{id, nome, peso:0, nota:null}` com id `<materia>-avN` sem reaproveitar ids ainda vinculados. Erros: `aria-invalid` + `aria-describedby`, foco no 1º campo inválido, erro some ao editar; confirmação em `role=status`.
 - **Ordem das matérias** nos selects = `materiasCursando` (ordem do currículo: EDA II, COM, MFO), não a do artefato (MFO, COM, EDA II).
 - **Select de matéria do filtro** tem nome acessível "Filtrar por matéria" (rótulo visível "Matéria") para não colidir com o do formulário.
+
+## Redesign (2026-12-02) — exceções autorizadas pelo dono do produto
+- Pedido direto do usuário sobrepõe o `AGENTS.md` (itens 2 e 3): editados `src/ui`, `src/domain/types.ts`, `src/data/seed.ts` e adicionada a dependência **sweetalert2**.
+- Visão **Lista** substituída por **Quadro** estilo Trello (A fazer / Em andamento / Entregue); `prefs.entregas` agora é `'quadro' | 'calendario'` (valor antigo `'lista'` cai no quadro).
+- `Entrega` ganhou `etapa?` e `ordem?` (opcionais, compatíveis com dados salvos). Novas ações: `editar`, `remover`, `mover`. Excluir entrega não apaga a avaliação/nota em Notas.
+- Confirmações e avisos passam por `src/ui/feedback.ts` (SweetAlert2); sem `window.confirm`.
+- Shortcut: listas fixas (sem criar/renomear listas) e arrastar só com mouse; no toque/teclado usa-se "Mover para" no detalhe do cartão.

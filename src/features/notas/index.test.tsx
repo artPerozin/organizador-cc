@@ -4,7 +4,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { StoreProvider, STORAGE_KEY } from '@/store/store'
 import { criarEstadoInicial } from '@/data/seed'
 import type { AppState } from '@/domain/types'
+import { confirmarExclusao } from '@/ui/feedback'
 import Page from '.'
+
+vi.mock('@/ui/feedback', () => ({ confirmarExclusao: vi.fn(), confirmar: vi.fn(), sucesso: vi.fn(), aviso: vi.fn(), erro: vi.fn() }))
 
 const montar = (s: AppState = criarEstadoInicial()) =>
   render(<StoreProvider initial={s}><MemoryRouter><Page /></MemoryRouter></StoreProvider>)
@@ -46,11 +49,11 @@ describe('Notas — visão tabela (A)', () => {
     expect(screen.getByText('Os pesos somam 110% — ajuste para 100%.')).toBeInTheDocument()
 
     // remover
-    const conf = vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
+    const conf = vi.mocked(confirmarExclusao).mockResolvedValueOnce(false)
     await u.click(screen.getByRole('button', { name: 'Remover Trabalho 1' }))
     expect(conf).toHaveBeenCalledTimes(1) // tem nota lançada: pede confirmação
     expect(screen.getByRole('button', { name: 'Remover Trabalho 1' })).toBeInTheDocument() // cancelou: nada removido
-    conf.mockReturnValueOnce(true)
+    conf.mockResolvedValueOnce(true)
     await u.click(screen.getByRole('button', { name: 'Remover Trabalho 1' }))
     expect(screen.queryByRole('textbox', { name: 'Nota de Trabalho 1' })).not.toBeInTheDocument()
     expect(screen.getByText('Os pesos somam 90% — ajuste para 100%.')).toBeInTheDocument()

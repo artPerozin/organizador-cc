@@ -147,3 +147,13 @@ export function validarAula(r: RascunhoAula, cursando: string[]): ErrosAula {
 /** RF-S8: termina não pode ser antes de começa. null = válido. */
 export const validarSemestre = (inicio: string, fim: string): string | null =>
   inicio && fim && fim < inicio ? 'O semestre deve terminar depois de começar.' : null
+
+export const rascunhoDeAula = (a: Aula): RascunhoAula =>
+  ({ materiaId: a.materiaId, dia: String(a.dia), inicio: a.inicio, fim: a.fim, sala: a.sala, professor: a.professor })
+
+/** Outra aula no mesmo dia com horário sobreposto (fim == início não conta). `ignorarId` = a própria aula em edição. */
+export function conflitoAula(r: RascunhoAula, aulas: Aula[], ignorarId?: string): Aula | undefined {
+  const i = minutos(r.inicio)
+  const f = minutos(r.fim)
+  return aulas.find((a) => a.id !== ignorarId && String(a.dia) === r.dia && minutos(a.inicio) < f && i < minutos(a.fim))
+}

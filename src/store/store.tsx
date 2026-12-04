@@ -10,7 +10,9 @@ export function validar(s: unknown): AppState | null {
   const x = s as AppState | null
   if (x?.v === 1 && Array.isArray(x.aulas) && Array.isArray(x.entregas) && x.status && x.notas && x.semestre) {
     const base = criarEstadoInicial()
-    return { ...base, ...x, prefs: { ...base.prefs, ...x.prefs } } // tolera campos novos
+    const prefs = { ...base.prefs, ...x.prefs } // tolera campos novos
+    if ((prefs.entregas as string) === 'lista') prefs.entregas = 'quadro' // visão removida no redesign
+    return { ...base, ...x, prefs }
   }
   return null
 }

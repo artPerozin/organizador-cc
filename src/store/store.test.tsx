@@ -26,6 +26,12 @@ describe('store: formato inválido', () => {
     expect(carregar().entregas).toHaveLength(7)
     const base = carregar()
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...base, prefs: { mapa: 'area' } }))
-    expect(carregar().prefs).toMatchObject({ mapa: 'area', semana: 'grade', navAberta: false })
+    expect(carregar().prefs).toMatchObject({ mapa: 'area', semana: 'grade', navAberta: true })
+  })
+
+  it('preferência antiga entregas="lista" vira "quadro"', () => {
+    const base = carregar()
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...base, prefs: { ...base.prefs, entregas: 'lista' } }))
+    expect(carregar().prefs.entregas).toBe('quadro')
   })
 })

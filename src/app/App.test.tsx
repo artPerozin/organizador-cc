@@ -10,6 +10,9 @@ describe('App shell', () => {
       await userEvent.click(screen.getByRole('link', { name: nome }))
       expect(screen.getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page')
     }
+    expect(nav).toHaveTextContent('Mapa de matérias') // aberto por padrão
+    await userEvent.click(screen.getByRole('button', { name: 'Recolher menu' }))
+    expect(nav).not.toHaveTextContent('Mapa de matérias')
     await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }))
     expect(nav).toHaveTextContent('Mapa de matérias')
   })

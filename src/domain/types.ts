@@ -45,6 +45,8 @@ export interface Entrega {
   avaliacaoId: string | null // Avaliacao em Notas; só faz sentido se valeNota
   observacao: string
   entregue: boolean
+  ordem?: number // posição manual dentro da coluna do quadro; ausente = por data, depois dos ordenados
+  etapa?: 'fazer' | 'fazendo' // coluna do quadro enquanto pendente; ausente = 'fazer'
 }
 
 export interface Avaliacao {
@@ -60,7 +62,8 @@ export interface Preferencias {
   // Cada módulo tem duas visões (variantes A/B dos wireframes); ambas são mantidas.
   mapa: 'fase' | 'area'
   semana: 'grade' | 'agenda'
-  entregas: 'lista' | 'calendario'
+  semanaPeriodo: 'semana' | 'mes'
+  entregas: 'quadro' | 'calendario'
   notas: 'tabela' | 'simulador'
 }
 

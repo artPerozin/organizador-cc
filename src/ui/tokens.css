@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg: #E4E8F2; --panel: #F4F6FB; --card: #FFFFFF; --subtle: #F8F9FC;
+  --bg: #F3F5FA; --panel: #F4F6FB; --card: #FFFFFF; --subtle: #F8F9FC;
   --border: #DDE2EE; --border-mid: #CBD2E3; --border-strong: #8A94AD; --line: #EEF1F7;
   --text: #0F172A; --text-2: #334155; --muted: #475569; --faint: #64748B;
   --primary: #1E40AF; --on-primary: #FFFFFF; --focus: #2563EB; --today-bg: #EAF1FF; --today-bd: #93B4F5;

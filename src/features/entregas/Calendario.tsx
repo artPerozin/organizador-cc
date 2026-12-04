@@ -1,4 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
+import type { Entrega } from '@/domain/types'
+import { Modal } from '@/ui/Modal'
 import { entregasAtivas, entregasDoDia } from '@/domain/selectors'
 import { diaCurto, gradeDoMes, nomeMes, parseISO } from '@/lib/datas'
 import { useHoje } from '@/lib/useHoje'
@@ -15,6 +17,7 @@ export function VisaoCalendario({ seg }: { seg: ReactNode }) {
   const ref = useHoje()
   const [mes, setMes] = useState(() => { const d = parseISO(ref); return new Date(d.getFullYear(), d.getMonth(), 1) })
   const [formAberto, setFormAberto] = useState(false)
+  const [editando, setEditando] = useState<Entrega | null>(null)
   const botaoNovo = useRef<HTMLButtonElement>(null)
   const ano = mes.getFullYear()
   const mes0 = mes.getMonth()
@@ -64,9 +67,11 @@ export function VisaoCalendario({ seg }: { seg: ReactNode }) {
                               const atrasada = estaAtrasada(e, ref)
                               return (
                                 <li key={e.id} title={rotulo(e)} className={`pill pill--${tom(e.tipo)} ent-chip${atrasada ? ' ent-chip--atrasada' : ''}${e.entregue ? ' ent-chip--feita' : ''}`}>
-                                  <span className="ent-sr">{e.tipo}: </span>{rotuloCurto(e)}
-                                  {atrasada && <span className="ent-sr"> (atrasada)</span>}
-                                  {e.entregue && <span className="ent-sr"> (entregue)</span>}
+                                  <button type="button" className="ent-chip-btn" onClick={() => setEditando(e)} aria-label={`Editar ${rotulo(e)}`}>
+                                    <span className="ent-sr">{e.tipo}: </span>{rotuloCurto(e)}
+                                    {atrasada && <span className="ent-sr"> (atrasada)</span>}
+                                    {e.entregue && <span className="ent-sr"> (entregue)</span>}
+                                  </button>
                                 </li>
                               )
                             })}
@@ -99,6 +104,11 @@ export function VisaoCalendario({ seg }: { seg: ReactNode }) {
           </aside>
         </div>
       </div>
+      {editando && (
+        <Modal titulo="Editar entrega" onFechar={() => setEditando(null)}>
+          <NovaEntrega entrega={editando} onSalvo={() => setEditando(null)} onCancelar={() => setEditando(null)} />
+        </Modal>
+      )}
     </>
   )
 }

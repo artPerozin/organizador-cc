@@ -1,6 +1,6 @@
 import { criarEstadoInicial } from '@/data/seed'
 import { textoPeso } from '@/domain/selectors'
-import { adicionar, alternarEntregue, criarAvaliacao, definirVisao, idNovo } from './actions'
+import { adicionar, alternarEntregue, criarAvaliacao, definirVisao, editar, idNovo, mover, remover } from './actions'
 import { NOVA_AVALIACAO, RASCUNHO_VAZIO, type Rascunho } from './domain'
 
 const r: Rascunho = { ...RASCUNHO_VAZIO, titulo: ' Lista 7 ', materiaId: 'MFO', tipo: 'Lista', data: '2026-12-11', hora: '23:59' }
@@ -69,5 +69,33 @@ describe('actions', () => {
     const s = criarEstadoInicial()
     expect(adicionar({ ...r, titulo: '' })(s)).toBe(s)
     expect(adicionar({ ...r, valeNota: true, avaliacao: NOVA_AVALIACAO, novaAvaliacao: '' })(s)).toBe(s)
+  })
+
+  it('mover: renumera a coluna de destino e respeita "antes de"', () => {
+    let s = mover('e2', 'fazendo')(criarEstadoInicial())
+    s = mover('e3', 'fazendo')(s)
+    s = mover('e4', 'fazendo', 'e2')(s)
+    const col = s.entregas.filter((e) => e.etapa === 'fazendo' && !e.entregue).sort((a, b) => a.ordem! - b.ordem!).map((e) => e.id)
+    expect(col).toEqual(['e4', 'e2', 'e3'])
+    expect(mover('e1', 'entregue')(s).entregas.find((e) => e.id === 'e1')).toMatchObject({ entregue: true })
+    expect(mover('zz', 'fazendo')(s)).toBe(s)
+  })
+
+  it('editar altera só a entrega alvo; inválido ou inexistente não muda', () => {
+    const s = criarEstadoInicial()
+    const e1 = s.entregas.find((e) => e.id === 'e1')!
+    const ok = editar('e1', { ...RASCUNHO_VAZIO, titulo: ' Novo ', materiaId: e1.materiaId, tipo: 'Prova', data: '2026-12-20', hora: '', valeNota: false, avaliacao: '' })(s)
+    expect(ok.entregas.find((e) => e.id === 'e1')).toMatchObject({ titulo: 'Novo', tipo: 'Prova', data: '2026-12-20', avaliacaoId: null, entregue: e1.entregue })
+    expect(ok.entregas.filter((e) => e.id !== 'e1')).toEqual(s.entregas.filter((e) => e.id !== 'e1'))
+    expect(editar('e1', RASCUNHO_VAZIO)(s)).toBe(s)
+    expect(editar('zz', { ...RASCUNHO_VAZIO, titulo: 'x', materiaId: 'MFO', tipo: 'Lista', data: '2026-12-20' })(s)).toBe(s)
+  })
+
+  it('remover tira só a entrega e preserva a avaliação em Notas', () => {
+    const s = criarEstadoInicial()
+    const r = remover('e3')(s)
+    expect(r.entregas.map((e) => e.id)).not.toContain('e3')
+    expect(r.entregas).toHaveLength(s.entregas.length - 1)
+    expect(r.notas).toEqual(s.notas)
   })
 })

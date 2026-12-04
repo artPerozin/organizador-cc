@@ -43,6 +43,6 @@ export function criarEstadoInicial(): AppState {
       ent('e6', 'Prova 2', 'COM', 'Prova', '2026-12-14', '13:00', 'com-p2'),
       ent('e7', 'Lista 5', 'MFO', 'Lista', '2026-11-27', '', 'mfo-listas', true),
     ],
-    prefs: { navAberta: false, tema: temaDoSistema(), mapa: 'fase', semana: 'grade', entregas: 'lista', notas: 'tabela' },
+    prefs: { navAberta: true, tema: temaDoSistema(), mapa: 'fase', semana: 'grade', semanaPeriodo: 'semana', entregas: 'quadro', notas: 'tabela' },
   }
 }
