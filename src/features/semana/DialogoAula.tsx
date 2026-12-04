@@ -84,7 +84,7 @@ export function DialogoAula({ id, data, onFechar }: { id?: string; data?: string
   return (
     <Dialog titulo={aula ? `Aula de ${siglaMateria(state, aula.materiaId)}` : 'Nova aula'} onFechar={onFechar} className="sem-dlg"
       rodape={<>
-        {aula && <Button variante="danger" icone="excluir" onClick={() => excluir(aula)}>Excluir aula</Button>}
+        {aula && <Button variante="danger" icone="excluir" onClick={() => excluir(aula)}>Excluir{' '}<span className="sem-so-largo">aula</span></Button>}
         <Button data-fechar>Cancelar</Button>
         <Button variante="primary" type="submit" form={uid}>Salvar aula</Button>
       </>}>

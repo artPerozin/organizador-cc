@@ -82,7 +82,7 @@ export default function Page() {
     <Pagina className="ent">
       <PageHeader olho={`${state.semestre.rotulo} · ${visao === 'calendario' ? 'calendário' : 'quadro'}`} titulo="Entregas e provas"
         contexto={textoContexto(ativas, ref) || undefined}
-        visoes={<Segmented rotulo="Visão" valor={visao} opcoes={VISOES} onChange={(v) => update(definirVisao(v))} />}
+        visoes={cursando.length > 0 && <Segmented rotulo="Visão" valor={visao} opcoes={VISOES} onChange={(v) => update(definirVisao(v))} />}
         acao={cursando.length > 0 && <Button variante="primary" icone="adicionar" onClick={() => nova()}>Nova entrega</Button>}
         barra={ativas.length > 0 && <>{visao === 'calendario' && navMes}{filtros}</>} />
       <div key={visao} className="anim-visao">{corpo}</div>

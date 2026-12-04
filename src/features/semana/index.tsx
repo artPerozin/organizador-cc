@@ -40,9 +40,10 @@ export default function Page() {
   const [visao, setVisao] = useState<Preferencias['semana']>(() => (estreito() ? 'agenda' : state.prefs.semana))
   const [aberto, setAberto] = useState<Aberto | null>(null)
 
+  // Agenda: traz "hoje" à vista (no celular, no topo; no desktop, só o necessário para não esconder o cabeçalho).
   useEffect(() => {
-    if (estreito()) document.getElementById(ID_HOJE)?.scrollIntoView?.({ block: 'start' })
-  }, [])
+    if (visao === 'agenda') document.getElementById(ID_HOJE)?.scrollIntoView?.({ block: estreito() ? 'start' : 'nearest' })
+  }, [visao])
 
   const cursando = materiasCursando(state)
   const dias = diasDaSemana(semana, state)
@@ -93,7 +94,7 @@ export default function Page() {
     <Pagina className="sem">
       <PageHeader olho={`${state.semestre.rotulo} · semana ${numeroSemana(semana)}`} titulo="Semana"
         contexto={cursando.length > 0 ? `${plural(nAulas, 'aula', 'aulas')} · ${plural(nEntregas, 'entrega pendente', 'entregas pendentes')}` : undefined}
-        visoes={<Segmented<Preferencias['semana']> rotulo="Visão" valor={visao} onChange={trocar}
+        visoes={cursando.length > 0 && <Segmented<Preferencias['semana']> rotulo="Visão" valor={visao} onChange={trocar}
           opcoes={[{ valor: 'grade', rotulo: 'Grade' }, { valor: 'agenda', rotulo: 'Agenda' }]} />}
         acao={cursando.length > 0 && novaAula}
         barra={cursando.length > 0 && nav} />

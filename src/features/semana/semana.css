@@ -55,7 +55,8 @@
 .sem-bloco:hover { box-shadow: inset 3px 0 0 var(--cor), var(--sh-1); transform: translateY(-1px) }
 .sem-bloco:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px }
 .sem-bloco-sigla { font: var(--t-h2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.sem-bloco-hora { font: var(--t-small); font-family: var(--font-mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums }
+/* quebra depois do "–" quando a coluna é estreita (celular), em vez de cortar o fim da aula */
+.sem-bloco-hora { font: var(--t-small); font-family: var(--font-mono); color: var(--ink-2); font-variant-numeric: tabular-nums }
 .sem-bloco-sala { font: var(--t-small); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 /* aula encerrada: atenuada por cor (não por opacidade) */
 .sem-bloco--passada { background: var(--surface-2); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--cor) 55%, var(--surface-2)) }
@@ -149,4 +150,6 @@
   .sem-ag-item .tag { grid-area: tipo }
   .sem-ag-corpo { grid-area: corpo }
   .sem-par { grid-template-columns: minmax(0, 1fr) }
+  /* rodapé do diálogo cabe numa linha: "Excluir" (o "aula" segue no nome acessível) */
+  .sem-so-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 }
