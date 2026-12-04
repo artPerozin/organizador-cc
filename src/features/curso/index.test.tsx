@@ -98,7 +98,7 @@ describe('Curso — Histórico', () => {
 
   it('sem semestre encerrado: estado vazio com o caminho para Ajustes e as cursadas de antes', () => {
     renderCurso(criarEstadoExemplo(), '/curso?aba=historico')
-    expect(screen.getByText('Seu histórico começa quando você encerrar o primeiro semestre.')).toBeInTheDocument()
+    expect(screen.getByText('Seu histórico começa quando você encerrar o primeiro semestre')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Encerrar semestre em Ajustes' })).toHaveAttribute('href', '/ajustes')
     expect(screen.getByText('Cursadas antes de usar o histórico (21) · 84 créditos')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()

@@ -32,7 +32,7 @@ export function Historico() {
   if (!state.historico.length) {
     return (
       <>
-        <EmptyState frase="Seu histórico começa quando você encerrar o primeiro semestre."
+        <EmptyState frase="Seu histórico começa quando você encerrar o primeiro semestre"
           detalhe="Ao encerrar, cada matéria que você está cursando fica guardada aqui com a nota final, a situação e as avaliações."
           acao={<Link className="btn btn--primary" to="/ajustes">Encerrar semestre em Ajustes</Link>} />
         {listaAntes}
