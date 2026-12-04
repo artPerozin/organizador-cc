@@ -98,7 +98,7 @@ describe('Hoje', () => {
     agora(new Date(2026, 11, 5, 10, 0)) // sábado: a Prova 2 de MFO (sex) já passou
     const u = userEvent.setup()
     montar()
-    expect(screen.getByText('Sem aulas hoje. Próxima entrega: Trabalho 2 · COM, seg 07/12 · 23:59.')).toBeInTheDocument()
+    expect(screen.getByText('Sem aulas hoje. Próxima entrega: Trabalho 2 · COM, seg 07/12 às 23:59.')).toBeInTheDocument()
     expect(secao('Agenda de hoje').getByText(/^Nada hoje\./)).toBeInTheDocument()
     await u.click(secao('Aguardando nota').getByRole('button', { name: 'Lançar nota de Prova 2 · MFO, prova de ontem' }))
     const dlg = within(screen.getByRole('dialog', { name: 'Lançar nota · Prova 2 · MFO' }))

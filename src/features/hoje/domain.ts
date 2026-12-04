@@ -43,7 +43,7 @@ export function proximaEntrega(s: AppState, agora: Date): Entrega | undefined {
 
 /** A frase que importa no herói: aula em andamento › próxima aula de hoje › "Sem mais aulas hoje" › (dia sem aula) próxima entrega. */
 export function fraseDoDia(s: AppState, agora: Date): string {
-  if (!materiasCursando(s).length) return 'Nenhuma matéria neste semestre.'
+  if (!materiasCursando(s).length) return 'Sem aulas nem entregas por enquanto.'
   const hm = hhmm(agora)
   const aulas = aulasDoDia(s, toISO(agora))
   const onde = (a: Aula) => (salaDa(s, a) ? ` · ${salaDa(s, a)}` : '')
@@ -53,14 +53,15 @@ export function fraseDoDia(s: AppState, agora: Date): string {
   if (prox) return `Próxima aula: ${siglaMateria(s, prox.materiaId)} às ${prox.inicio}${onde(prox)}`
   if (aulas.length) return 'Sem mais aulas hoje.'
   const e = proximaEntrega(s, agora)
-  return e ? `Sem aulas hoje. Próxima entrega: ${rotuloEntrega(s, e)}, ${quando(e, toISO(agora))}.` : 'Sem aulas hoje e nada marcado.'
+  return e ? `Sem aulas hoje. Próxima entrega: ${rotuloEntrega(s, e)}, ${diaRelativo(e.data, toISO(agora))}${e.hora ? ` às ${e.hora}` : ''}.`
+    : 'Sem aulas hoje e nada marcado.'
 }
 
 // ---- Agenda de hoje (linha do tempo) ----
 export type EstadoAula = 'encerrada' | 'agora' | 'depois'
 export type ItemDia =
   | { tipo: 'aula'; chave: string; hora: string; aula: Aula; sala: string; professor: string; estado: EstadoAula; podeFaltar: boolean }
-  | { tipo: 'entrega'; chave: string; hora: string; entrega: Entrega }
+  | { tipo: 'entrega'; chave: string; hora: string; entrega: Entrega; passou: boolean } // passou = prova cuja hora já chegou
 
 /** Aulas e entregas pendentes de hoje por hora (sem hora = fim do dia). `agoraEm` = posição da marca "agora" na lista. */
 export function agendaDeHoje(s: AppState, agora: Date): { itens: ItemDia[]; agoraEm: number } {
@@ -71,7 +72,7 @@ export function agendaDeHoje(s: AppState, agora: Date): { itens: ItemDia[]; agor
     estado: a.fim <= hm ? 'encerrada' : a.inicio <= hm ? 'agora' : 'depois', podeFaltar: a.inicio <= hm,
   }))
   const entregas: ItemDia[] = entregasDoDia(s, hoje).filter((e) => !e.entregue)
-    .map((e) => ({ tipo: 'entrega', chave: e.id, hora: e.hora, entrega: e }))
+    .map((e) => ({ tipo: 'entrega', chave: e.id, hora: e.hora, entrega: e, passou: e.tipo === 'Prova' && !!e.hora && e.hora <= hm }))
   const chave = (i: ItemDia) => i.hora || '24:00'
   const itens = [...aulas, ...entregas].sort((a, b) => chave(a).localeCompare(chave(b)))
   return { itens, agoraEm: itens.filter((i) => chave(i) <= hm).length }

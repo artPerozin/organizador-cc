@@ -2,12 +2,17 @@ import { criarEstadoExemplo, criarEstadoVazio } from '@/data/seed'
 import { propostaDeEncerramento, encerrarSemestre } from '@/domain/semestres'
 import { atualizarDisciplina } from '@/domain/disciplinas'
 import {
-  estaVazio, linhasIniciais, nomeDaQuarentena, nomeDoBackup, paraDecisoes, proximoRotulo, resumoDados, resumoDecisoes, textoMedia,
+  estaVazio, juntar, linhasIniciais, nomeDaQuarentena, nomeDoBackup, paraDecisoes, proximoRotulo, resumoDados, resumoDecisoes, textoMedia,
   textoPeriodo, validarDecisoes, validarFormSemestre, type LinhaEncerramento,
 } from './domain'
 import { carregarExemplo, definirTema, reabrir, substituirDados } from './actions'
 
 describe('semestre', () => {
+  it('juntar nomes em pt-BR', () => {
+    expect(juntar([])).toBe('')
+    expect(juntar(['MFO'])).toBe('MFO')
+    expect(juntar(['MFO', 'COM', 'EDA II'])).toBe('MFO, COM e EDA II')
+  })
   it('próximo rótulo: /1 → /2 do mesmo ano; /2 → /1 do ano seguinte; formato livre → vazio', () => {
     expect(proximoRotulo('2026/2')).toBe('2027/1')
     expect(proximoRotulo('2026/1')).toBe('2026/2')

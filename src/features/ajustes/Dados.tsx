@@ -61,7 +61,7 @@ export function SecaoDados() {
       )}
 
       {restaurando && (
-        <Dialog titulo="Restaurar este backup?" onFechar={() => setRestaurando(null)} className="aj-dlg-curto"
+        <Dialog titulo="Restaurar este backup?" onFechar={() => setRestaurando(null)}
           rodape={<>
             <Button className="aj-rodape-esq" onClick={baixarBackup}>Baixar backup atual</Button>
             <Button data-fechar>Cancelar</Button>

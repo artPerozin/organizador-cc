@@ -11,11 +11,9 @@ import { Dialog } from '@/ui/Dialog'
 import { Field, Input } from '@/ui/Field'
 import { confirmar, erro, sucesso, toast } from '@/ui/feedback'
 import { reabrir } from './actions'
-import { textoPeriodo, validarFormSemestre, type ErrosSemestre, type FormSemestre } from './domain'
+import { juntar, textoPeriodo, validarFormSemestre, type ErrosSemestre, type FormSemestre } from './domain'
 import { EncerrarSemestre } from './EncerrarSemestre'
 import { Item, Secao } from './Partes'
-
-const juntar = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`)
 
 export function SecaoSemestre() {
   const { state, update } = useStore()

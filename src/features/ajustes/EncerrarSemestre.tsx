@@ -12,12 +12,11 @@ import { Dialog } from '@/ui/Dialog'
 import { Field, Input } from '@/ui/Field'
 import { Icon } from '@/ui/Icon'
 import { MateriaDot, corDaMateria } from '@/ui/MateriaDot'
-import { Pill } from '@/ui/Pill'
 import { Segmented } from '@/ui/Segmented'
 import { sucesso } from '@/ui/feedback'
 import { cx } from '@/ui/cx'
 import {
-  linhasIniciais, paraDecisoes, proximoRotulo, resumoDecisoes, textoMedia, validarDecisoes, validarFormSemestre,
+  juntar, linhasIniciais, paraDecisoes, proximoRotulo, resumoDecisoes, textoMedia, validarDecisoes, validarFormSemestre,
   type ErrosEncerramento, type ErrosSemestre, type FormSemestre, type LinhaEncerramento,
 } from './domain'
 
@@ -99,10 +98,10 @@ export function EncerrarSemestre({ onFechar }: { onFechar: () => void }) {
 
           {passo === 0 && (
             <ul className="aj-enc-explica">
-              <li><strong>Nada é apagado.</strong> Aulas, entregas, notas e fichas de {propostas.map((p) => sigla(p.materiaId)).join(', ')} vão para o histórico de {atual}, que você consulta em Curso.</li>
-              <li><strong>Você confirma a situação final</strong> de cada matéria. Aprovada vira "cursei" no mapa; reprovada ou trancada volta a ficar disponível para cursar de novo.</li>
+              <li><strong>Nada é apagado.</strong> Aulas, entregas, notas e fichas de {juntar(propostas.map((p) => sigla(p.materiaId)))} vão para o histórico de {atual}, que você consulta em Curso.</li>
+              <li><strong>Você confirma a situação final</strong> de cada matéria. Aprovada vira “cursei” no mapa; reprovada ou trancada volta a ficar disponível para cursar de novo.</li>
               <li><strong>O próximo semestre começa vazio.</strong> Depois você escolhe as matérias novas em Curso.</li>
-              <li><strong>Mudou de ideia?</strong> Enquanto o semestre novo estiver vazio, "Reabrir {atual}" aqui em Ajustes desfaz tudo.</li>
+              <li><strong>Mudou de ideia?</strong> Enquanto o semestre novo estiver vazio, “Reabrir {atual}” aqui em Ajustes desfaz tudo.</li>
             </ul>
           )}
 
@@ -123,7 +122,7 @@ export function EncerrarSemestre({ onFechar }: { onFechar: () => void }) {
                       <p className="aj-enc-nome"><MateriaDot cor={corDaMateria(state, p.materiaId)} />
                         <span className="aj-enc-sigla">{sigla(p.materiaId)}</span>{' '}<span className="aj-enc-longo">{nomeMateria(state, p.materiaId)}</span></p>
                       <p className={cx('aj-enc-media num', parcial && 'aj-enc-media--parcial')}>
-                        {parcial && <Pill tom="warn">parcial</Pill>}
+                        {parcial && <Icon nome="meio" tamanho={14} />}
                         {textoMedia(p, calc(state.notas[p.materiaId] ?? []).lw)}
                         {p.sugestao === null && ' · escolha a situação'}
                       </p>

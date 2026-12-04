@@ -123,7 +123,7 @@ export default function Hoje() {
       const e = i.entrega
       const extra = precisaDe(state, e) || textoPeso(e, state.notas)
       return (
-        <li key={i.chave} className={cx('hoje-tl-item', saindo.has(e.id) && 'hoje-linha--saindo')}>
+        <li key={i.chave} className={cx('hoje-tl-item', i.passou && 'hoje-tl-item--encerrada', saindo.has(e.id) && 'hoje-linha--saindo')}>
           <span className="hoje-tl-hora num">{e.hora || <span title="sem hora">—</span>}</span>
           {marco(e.materiaId)}
           <div className="hoje-tl-corpo">

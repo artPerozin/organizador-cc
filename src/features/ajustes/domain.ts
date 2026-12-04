@@ -7,6 +7,8 @@ import { ERRO_NOTA, lerNota } from '@/features/notas/domain'
 import { validarSemestre } from '@/features/semana/domain'
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+/** "MFO, COM e EDA II" */
+export const juntar = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`)
 const dataBr = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
 // ---- Semestre ----

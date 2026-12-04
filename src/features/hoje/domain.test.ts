@@ -59,12 +59,12 @@ describe('frase do herói', () => {
     expect(fraseDoDia(ex(), new Date(2026, 11, 4, 21, 30))).toBe('Sem mais aulas hoje.')
   })
   it('domingo (sem aula): a próxima entrega', () => {
-    expect(fraseDoDia(ex(), new Date(2026, 11, 6, 10, 0))).toBe('Sem aulas hoje. Próxima entrega: Trabalho 2 · COM, amanhã · 23:59.')
+    expect(fraseDoDia(ex(), new Date(2026, 11, 6, 10, 0))).toBe('Sem aulas hoje. Próxima entrega: Trabalho 2 · COM, amanhã às 23:59.')
   })
   it('dia sem nada; semestre vazio', () => {
     const s = { ...ex(), entregas: [] }
     expect(fraseDoDia(s, new Date(2026, 11, 5, 9, 0))).toBe('Sem aulas hoje e nada marcado.')
-    expect(fraseDoDia(criarEstadoVazio(), QUA_1006)).toBe('Nenhuma matéria neste semestre.')
+    expect(fraseDoDia(criarEstadoVazio(), QUA_1006)).toBe('Sem aulas nem entregas por enquanto.')
   })
   it('fora do período do semestre não há aula', () => {
     const s = { ...ex(), semestre: { ...ex().semestre, inicio: '2026-08-03', fim: '2026-11-30' } }
@@ -92,6 +92,8 @@ describe('agenda de hoje', () => {
   it('aula em andamento pode registrar falta; prova do dia entra na hora dela', () => {
     const { itens, agoraEm } = agendaDeHoje(ex(), SEX_1930)
     expect(itens.map((i) => i.chave)).toEqual(['e3', 'a6'])
+    expect(itens[0]).toMatchObject({ tipo: 'entrega', passou: true }) // a prova das 08:00 já aconteceu
+    expect(agendaDeHoje(ex(), new Date(2026, 11, 4, 7, 0)).itens[0]).toMatchObject({ passou: false })
     expect(itens[1]).toMatchObject({ estado: 'agora', podeFaltar: true })
     expect(agoraEm).toBe(2)
   })

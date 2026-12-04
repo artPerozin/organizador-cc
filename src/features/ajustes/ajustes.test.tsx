@@ -48,7 +48,7 @@ describe('Ajustes · Semestre', () => {
 
     await u.click(dlg.getByRole('button', { name: 'Continuar' }))
     expect(dlg.getByRole('heading', { level: 3 })).toHaveTextContent('Passo 2 de 3 Situação final')
-    expect(dlg.getAllByText('parcial')).toHaveLength(3) // nenhuma matéria tem todas as notas
+    expect(dlg.getAllByText(/^Média parcial/)).toHaveLength(3) // nenhuma matéria tem todas as notas
     expect(dlg.getByText('Média parcial 5,60 (50% do peso)')).toBeInTheDocument()
     const situacao = (sigla: string) => within(dlg.getByRole('group', { name: `Situação final de ${sigla}` }))
     expect(situacao('MFO').getByRole('button', { name: 'Aprovado' })).toHaveAttribute('aria-pressed', 'true')
