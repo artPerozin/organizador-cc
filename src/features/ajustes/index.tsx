@@ -16,7 +16,7 @@ export default function Ajustes() {
   const { state, update } = useStore()
   const cursando = materiasCursando(state).length
 
-  // Mesma troca da casca (Shell.alternarTema, não exportada): cross-fade por View Transitions quando houver.
+  // Cross-fade por View Transitions quando houver.
   const mudarTema = (tema: Preferencias['tema']) => {
     if (tema === state.prefs.tema) return
     const aplicar = () => flushSync(() => update(definirTema(tema)))

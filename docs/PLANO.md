@@ -55,8 +55,8 @@ Push/notificações, upload de arquivos, editor rico, editor visual de currícul
 | 1 | Fundação de dados v2: migração, validação por entidade, semestres (domínio), correções de regra, ErrorBoundary, backup (lógica) | concluída |
 | 2 | Sincronização segura com a nuvem (`rev`, pendências, somente leitura, conta) + SQL versionado | concluída (falta o dono rodar o SQL — ver `docs/LOGIN.md`) |
 | 3 | Design system novo + casca (navegação, tema) | concluída |
-| 4 | Telas em paralelo: Hoje · Semana · Entregas · Notas · Disciplinas · Curso · Semestre/Dados | em andamento (4 equipes) |
-| 5 | Integração e passe `/unslop` em todas as telas (pedido do dono em 04/12) | a fazer |
+| 4 | Telas em paralelo: Hoje · Semana · Entregas · Notas · Disciplinas · Curso · Semestre/Dados | concluída (as 4 equipes integradas em `evolucao/v2`) |
+| 5 | Integração e passe `/unslop` em todas as telas (pedido do dono em 04/12) | integração concluída (10 telas conferidas em 1440/375 px, claro e escuro, sem rolagem horizontal nem erro de console); passe `/unslop` a fazer |
 | 6 | Auditoria independente, QA no navegador, refinamento, docs | a fazer |
 
 ## Dependem do dono do repositório (não posso fazer por você)

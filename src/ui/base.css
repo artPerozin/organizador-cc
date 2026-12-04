@@ -80,15 +80,10 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 .nav-sync[data-status='salvando']::before { background: var(--on-nav-2) }
 .nav-sync[data-status='pendente']::before { background: #F2B84B }
 .nav-sync[data-status='somente-leitura']::before, .nav-sync[data-status='conflito']::before { background: #FF7B7B }
-/* interruptor visual do "Tema escuro" (o estado real é aria-pressed) */
-.chave { margin-left: auto; flex: none; position: relative; width: 30px; height: 18px; border-radius: var(--r-pill); background: var(--nav-line); transition: background-color var(--d-1) var(--ease) }
-.chave::after { content: ''; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--on-nav-2); transition: transform var(--d-1) var(--ease), background-color var(--d-1) var(--ease) }
-[aria-pressed=true] > .chave { background: var(--brand) }
-[aria-pressed=true] > .chave::after { transform: translateX(12px); background: var(--on-brand) }
 
 @media (min-width: 900px) {
   .shell--recolhida { --side-w: 72px }
-  .shell--recolhida .nav-nome, .shell--recolhida .chave, .shell--recolhida .nav-user { display: none }
+  .shell--recolhida .nav-nome, .shell--recolhida .nav-user { display: none }
   .shell--recolhida .nav-marca { justify-content: center; padding: 0 }
   .shell--recolhida .nav-link { justify-content: center; padding: 0 }
   .shell--recolhida .nav-semestre { padding: 0 0 var(--s-2); text-align: center }
@@ -125,9 +120,6 @@ input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(-
 }
 .mais-link:hover, .mais-link[aria-current=page] { background: var(--surface-2) }
 .mais-link svg { color: var(--ink-3) }
-.mais-link .chave { background: var(--line) }
-.mais-link .chave::after { background: var(--surface) }
-.mais-link[aria-pressed=true] .chave { background: var(--brand) }
 
 /* ---------- Página (ui/Page) ---------- */
 .page { min-width: 0; display: flex; flex-direction: column; gap: var(--s-5); padding: var(--s-6) var(--s-6) var(--s-7) }
@@ -193,7 +185,7 @@ textarea.input { min-height: 88px; resize: vertical }
 
 .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-md); background: var(--surface-2); max-width: 100% }
 .seg button {
-  min-height: 40px; padding: 0 var(--s-4); border: 0; border-radius: calc(var(--r-md) - 2px); background: transparent;
+  min-height: 44px; padding: 0 var(--s-4); border: 0; border-radius: calc(var(--r-md) - 2px); background: transparent;
   color: var(--ink-2); font: var(--t-small); font-weight: 600; white-space: nowrap;
   transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease);
 }

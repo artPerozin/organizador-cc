@@ -41,7 +41,7 @@
 .mapa-legenda li { display: flex; align-items: center; gap: 6px }
 .mapa-legenda strong { color: var(--ink); font-weight: 600 }
 .mapa-sw { display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-sm) }
-.mapa-marcas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); font: var(--t-small); color: var(--ink-2) }
+.mapa-marcas { padding-right: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); font: var(--t-small); color: var(--ink-2) }
 .mapa-marca { padding: 0 var(--s-1); border-radius: var(--r-sm); outline: 2px solid var(--focus-ring); outline-offset: 1px }
 .mapa-marca--libera { outline-style: dashed }
 .mapa-legenda-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4) }

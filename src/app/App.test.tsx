@@ -52,12 +52,11 @@ describe('casca', () => {
 })
 
 describe('tema', () => {
-  it('"Tema escuro" com aria-pressed: aplica no <html> e persiste', async () => {
+  it('tema escolhido em Ajustes aplica no <html> e persiste', async () => {
+    window.location.hash = '#/ajustes'
     render(<App />)
-    const nav = screen.getByRole('navigation', { name: 'Principal' })
-    const botao = within(nav).getByRole('button', { name: 'Tema escuro' })
+    const botao = within(await screen.findByRole('group', { name: 'Tema' })).getByRole('button', { name: 'Escuro' })
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(botao).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(botao)
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(botao).toHaveAttribute('aria-pressed', 'true')

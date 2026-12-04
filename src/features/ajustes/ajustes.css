@@ -24,7 +24,6 @@
 .aj-item--aviso .aj-item-desc { color: var(--ink) }
 .aj-item--perigo .aj-item-titulo { color: var(--danger-fg) }
 /* alvo de toque ≥ 44 px também no seletor (o padrão do Segmented é 40) */
-.aj .seg button { min-height: 44px }
 .aj-destaque { font-family: var(--font-display); color: var(--brand-ink) }
 
 /* estado da sincronização: ponto + palavra (nunca só cor) */

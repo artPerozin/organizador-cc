@@ -149,7 +149,7 @@ describe('login', () => {
 })
 
 describe('nuvem: origem confiável', () => {
-  it('abre a conta (v1 migra para v2) sem enviar nada; tema não envia; edição envia rev+1, sem prefs', async () => {
+  it('abre a conta (v1 migra para v2) sem enviar nada; preferência não envia; edição envia rev+1, sem prefs', async () => {
     const u = usuario()
     const ex = criarEstadoExemplo()
     logado({ estado: { ...semPrefs(ex), v: 1, prefs: { ...ex.prefs, tema: 'escuro' }, semestre: { rotulo: '2099/9', inicio: '', fim: '' } } as unknown as Doc, rev: 3 })
@@ -157,9 +157,9 @@ describe('nuvem: origem confiável', () => {
     expect(document.documentElement.dataset.theme).toBe('dark') // veio da conta
     expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
 
-    await u.click(screen.getByRole('button', { name: 'Tema escuro' }))
+    await u.click(screen.getByRole('button', { name: 'Recolher menu' }))
     await passar()
-    expect(h.db.envios).toHaveLength(0) // montagem e tema não gravam na nuvem
+    expect(h.db.envios).toHaveLength(0) // montagem e preferência não gravam na nuvem
     await editar(u)
     await passar()
     await waitFor(() => expect(h.db.envios).toHaveLength(1))
@@ -387,7 +387,7 @@ describe('conta', () => {
     const u = usuario()
     logado({ estado: doc('2026/2'), rev: 1 })
     await abrirApp()
-    await u.click(screen.getByRole('button', { name: 'Tema escuro' }))
+    await u.click(screen.getByRole('button', { name: 'Recolher menu' }))
     await editar(u)
     await u.click(screen.getByRole('button', { name: 'Sair' })) // envia o que falta antes de sair
     await screen.findByRole('heading', { name: 'Entrar no Organizador CC' })

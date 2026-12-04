@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useStore } from '@/store/store'
 import { useAuth } from '@/auth/AuthProvider'
@@ -37,17 +36,6 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [secao])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname]) // lista → detalhe não herda a rolagem da tela anterior
 
-  const alternarTema = () => {
-    const aplicar = () => flushSync(() => update((s) => ({ ...s, prefs: { ...s.prefs, tema: escuro ? 'claro' : 'escuro' } })))
-    // cross-fade de cores (View Transitions) quando o navegador tem; senão troca direto
-    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(aplicar)
-    else aplicar()
-  }
-  const tema = (className: string) => (
-    <button type="button" className={className} aria-pressed={escuro} onClick={alternarTema}>
-      <Icon nome="lua" /><span className="nav-rot">Tema escuro</span><span className="chave" aria-hidden="true" />
-    </button>
-  )
   const link = (d: Destino) => (
     <NavLink to={d.to} className="nav-link" title={aberta ? undefined : d.nome}>
       <Icon nome={d.icone} /><span className="nav-rot">{d.nome}</span>
@@ -77,7 +65,6 @@ export function Shell({ children }: { children: ReactNode }) {
           {configurado && user && <span className="nav-user" title={user.email}>{user.email}</span>}
           <IndicadorSync className="t-eyebrow nav-sync" />
           {link(AJUSTES)}
-          {tema('nav-link')}
           {configurado && user && (
             <button type="button" className="nav-link" title={aberta ? undefined : 'Sair'} onClick={sair}>
               <Icon nome="sair" /><span className="nav-rot">Sair</span>
@@ -98,7 +85,6 @@ export function Shell({ children }: { children: ReactNode }) {
                 <NavLink to={d.to} className="mais-link" onClick={() => setMais(false)}><Icon nome={d.icone} />{d.nome}</NavLink>
               </li>
             ))}
-            <li>{tema('mais-link')}</li>
             {configurado && user && (
               <li><button type="button" className="mais-link" onClick={sair}><Icon nome="sair" />Sair</button></li>
             )}
