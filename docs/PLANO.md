@@ -52,10 +52,10 @@ Push/notificações, upload de arquivos, editor rico, editor visual de currícul
 | Onda | Entrega | Estado |
 |---|---|---|
 | 0 | Diagnóstico (3 auditorias) | concluída |
-| 1 | Fundação de dados v2: migração, validação por entidade, semestres (domínio), correções de regra, ErrorBoundary, backup (lógica) | em andamento |
-| 2 | Sincronização segura com a nuvem (`rev`, pendências, somente leitura, conta) + SQL versionado | a fazer |
-| 3 | Design system novo + casca (navegação, tema) | a fazer |
-| 4 | Telas em paralelo: Hoje · Semana · Entregas · Notas · Disciplinas · Curso · Semestre/Dados | a fazer |
+| 1 | Fundação de dados v2: migração, validação por entidade, semestres (domínio), correções de regra, ErrorBoundary, backup (lógica) | concluída |
+| 2 | Sincronização segura com a nuvem (`rev`, pendências, somente leitura, conta) + SQL versionado | concluída (falta o dono rodar o SQL — ver `docs/LOGIN.md`) |
+| 3 | Design system novo + casca (navegação, tema) | concluída |
+| 4 | Telas em paralelo: Hoje · Semana · Entregas · Notas · Disciplinas · Curso · Semestre/Dados | em andamento (4 equipes) |
 | 5 | Integração e passe `/unslop` em todas as telas (pedido do dono em 04/12) | a fazer |
 | 6 | Auditoria independente, QA no navegador, refinamento, docs | a fazer |
 
