@@ -1,4 +1,149 @@
-/* Tela Hoje — prefixo hoje-. Só tokens. */
+/* Tela Hoje — prefixo hoje-. Só tokens. Uma coluna de até 760 px; seções sem caixa, itens como linhas. */
+.hoje.page { width: 100%; max-width: calc(760px + 2 * var(--s-6)); margin-inline: auto; gap: var(--s-6) }
+
+/* ---------- cabeçalho-herói ---------- */
 .hoje-heroi { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-7) var(--s-6) var(--s-6); box-shadow: var(--sh-2) }
 .hoje-heroi h1 { color: var(--on-brand) }
-@media (max-width: 899px) { .hoje-heroi { padding: var(--s-6) var(--s-5) var(--s-5); border-radius: var(--r-lg) } }
+.hoje-olho { color: var(--on-brand) }
+.hoje-frase { max-width: 44ch; margin-top: var(--s-1); font: var(--t-h2); color: var(--on-brand); font-variant-numeric: tabular-nums }
+
+/* ---------- seções ---------- */
+.hoje-secao { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0 }
+.hoje-secao-titulo { display: flex; align-items: center; gap: var(--s-2) }
+.hoje-secao-titulo:focus:not(:focus-visible) { outline: none }
+.hoje-conta {
+  display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 var(--s-2); border-radius: var(--r-pill);
+  background: var(--surface-2); color: var(--ink-2); font: var(--t-small); font-weight: 600;
+}
+/* o único vermelho da tela: filete à esquerda das atrasadas */
+.hoje-secao--atrasadas { padding-left: var(--s-4); border-left: 3px solid var(--danger-bd) }
+.hoje-secao--atrasadas .hoje-conta { background: var(--danger-bg); color: var(--danger-fg) }
+.hoje-livre { color: var(--ink-2) }
+
+/* ---------- linhas (atrasadas, próximos 7 dias, aguardando nota) ---------- */
+.hoje-lista, .hoje-mats, .hoje-tl { margin: 0; padding: 0; list-style: none }
+.hoje-lista, .hoje-mats { border-top: 1px solid var(--line) }
+.hoje-linha {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3);
+  min-height: 60px; padding: var(--s-2) 0; border-bottom: 1px solid var(--line);
+}
+.hoje-linha--sem-check { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--s-2) }
+.hoje-corpo, .hoje-tl-corpo { min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.hoje-titulo { display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-weight: 500 }
+.hoje-sigla { flex: none; font-family: var(--font-display); font-weight: 600; white-space: nowrap }
+.hoje-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.hoje-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding-left: var(--s-4); font: var(--t-small); color: var(--ink-2) }
+.hoje-tl-corpo .hoje-meta { padding-left: 0 }
+.hoje-atraso { color: var(--danger-fg); font-weight: 600 }
+.hoje-precisa { color: var(--ink); font-weight: 600 }
+.hoje-peso { font: var(--t-small); color: var(--ink-2); text-align: right; white-space: nowrap }
+
+/* concluir: círculo que vira check desenhado; a linha sai para a direita */
+.hoje-check {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-md);
+  background: transparent; color: var(--surface);
+}
+.hoje-check-caixa {
+  display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: var(--r-pill);
+  background: var(--surface); transition: border-color var(--d-1) var(--ease), background-color var(--d-1) var(--ease), transform var(--d-1) var(--ease);
+}
+.hoje-check:hover .hoje-check-caixa { border-color: var(--ok-bd); background: var(--ok-bg) }
+.hoje-check:active .hoje-check-caixa { transform: scale(.92) }
+.hoje-linha--saindo .hoje-check-caixa { border-color: var(--ok-bd); background: var(--ok-bd) }
+.hoje-check .anim-check path { animation-duration: var(--d-2) }
+.hoje-check-vago { width: 44px; height: 44px }
+.hoje .hoje-linha--saindo { pointer-events: none; animation: hoje-sai var(--d-2) var(--ease-in) 180ms forwards }
+.hoje .hoje-linha--saindo .hoje-titulo { text-decoration: line-through; text-decoration-color: var(--ink-3) }
+@keyframes hoje-sai { to { opacity: 0; transform: translateX(var(--s-5)) } }
+
+.hoje-lancar { flex: none }
+
+/* ---------- agenda: linha do tempo ---------- */
+.hoje-tl { position: relative }
+/* trilho vertical atrás dos marcos (coluna 2) */
+.hoje-tl::before {
+  content: ''; position: absolute; top: var(--s-5); bottom: var(--s-5); left: calc(56px + var(--s-3) + 7px); width: 2px;
+  border-radius: var(--r-pill); background: var(--line);
+}
+.hoje-tl-item, .hoje-tl-agora {
+  position: relative; display: grid; grid-template-columns: 56px 16px minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: start;
+}
+.hoje-tl-item { min-height: 60px; padding: var(--s-3) 0 }
+.hoje-tl-hora { padding-top: 2px; font: var(--t-small); font-family: var(--font-mono); color: var(--ink-2); text-align: right }
+.hoje-tl-marco {
+  z-index: 1; display: grid; place-items: center; width: 16px; height: 16px; margin-top: 3px; border-radius: var(--r-pill);
+  background: var(--paper); box-shadow: 0 0 0 2px var(--line);
+}
+.hoje-tl-marco .mdot { width: 8px; height: 8px }
+.hoje-tl-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-1) var(--s-2); margin-top: -10px }
+.hoje-tl-estado { padding-left: var(--s-1) }
+
+/* aula em andamento: realce de "hoje" (marca) e palavra, nunca só cor */
+.hoje-tl-item--agora { margin-inline: calc(-1 * var(--s-3)); padding-inline: var(--s-3); border-radius: var(--r-md); background: var(--brand-wash) }
+.hoje-tl-item--agora .hoje-tl-marco { background: var(--brand-wash); box-shadow: 0 0 0 2px var(--brand) }
+.hoje-tl-item--agora .hoje-tl-estado { color: var(--brand-ink) }
+/* encerrada: atenuada por cor (não por opacidade) */
+.hoje-tl-item--encerrada .hoje-titulo, .hoje-tl-item--encerrada .hoje-tl-hora, .hoje-tl-item--encerrada .hoje-tl-estado { color: var(--ink-3) }
+.hoje-tl-item--encerrada .hoje-sigla { font-weight: 500 }
+
+.hoje-tl-agora { align-items: center; min-height: 28px; color: var(--brand-ink) }
+.hoje-tl-agora .hoje-tl-hora { padding: 0; color: var(--brand-ink); font-weight: 500 }
+.hoje-tl-agora .hoje-tl-marco { width: 10px; height: 10px; margin: 0; justify-self: center; background: var(--brand); box-shadow: 0 0 0 4px var(--brand-wash) }
+.hoje-tl-agora > .t-eyebrow { grid-column: 3 / -1; display: flex; align-items: center; gap: var(--s-2) }
+.hoje-tl-agora > .t-eyebrow::after { content: ''; flex: 1; height: 2px; border-radius: var(--r-pill); background: var(--brand) }
+
+.hoje-faltas { font: var(--t-small); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums }
+.hoje-faltas--atencao { color: var(--warn-fg); font-weight: 600 }
+.hoje-faltas--risco, .hoje-faltas--estourou { color: var(--danger-fg); font-weight: 600 }
+.hoje-faltei[aria-pressed=true] { color: var(--brand-ink) }
+
+/* ---------- suas matérias ---------- */
+.hoje-mat {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 88px minmax(88px, auto) 20px; align-items: center;
+  column-gap: var(--s-4); min-height: 60px; padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--line);
+  color: var(--ink); text-decoration: none; transition: background-color var(--d-1) var(--ease);
+}
+.hoje-mat:hover { background: var(--surface-2) }
+.hoje-mat-id { display: flex; align-items: baseline; gap: var(--s-2); min-width: 0 }
+.hoje-mat-id .mdot { align-self: center }
+.hoje-mat-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-small); color: var(--ink-2) }
+.hoje-mat-msg { font: var(--t-small); font-weight: 600 }
+.hoje-tom--ok { color: var(--ok-fg) }
+.hoje-tom--warn { color: var(--warn-fg) }
+.hoje-tom--bad { color: var(--danger-fg) }
+.hoje-tom--neutro { color: var(--ink-2); font-weight: 500 }
+.hoje-mat .hoje-faltas { text-align: right }
+.hoje-mat-seta { color: var(--ink-3); transition: transform var(--d-1) var(--ease) }
+.hoje-mat:hover .hoje-mat-seta { transform: translateX(2px) }
+
+/* ---------- diálogo "Lançar nota" ---------- */
+.hoje-dlg-form { display: flex; flex-direction: column; gap: var(--s-4) }
+.hoje-dlg-contexto { color: var(--ink-2) }
+@media (min-width: 900px) { .hoje-dlg { width: min(440px, calc(100vw - 32px)) } }
+
+/* ---------- mobile ---------- */
+@media (max-width: 899px) {
+  .hoje.page { gap: var(--s-5) }
+  .hoje-heroi { padding: var(--s-6) var(--s-5) var(--s-5); border-radius: var(--r-lg) }
+}
+@media (max-width: 639px) {
+  .hoje-linha { grid-template-columns: 44px minmax(0, 1fr); align-items: start; padding: var(--s-1) 0 var(--s-2) }
+  .hoje-linha .hoje-corpo { padding-top: var(--s-2) }
+  .hoje-linha .hoje-peso { grid-column: 2; padding-left: var(--s-4); text-align: left }
+  .hoje-linha--sem-check { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+  .hoje-tl::before { left: calc(44px + var(--s-2) + 7px) }
+  .hoje-tl-item, .hoje-tl-agora { grid-template-columns: 44px 16px minmax(0, 1fr); column-gap: var(--s-2) }
+  .hoje-tl-acao { grid-column: 3; justify-content: flex-start; margin: var(--s-1) 0 0 calc(-1 * var(--s-3)) }
+  .hoje-tl-acao:empty { display: none }
+  .hoje-tl-item--agora { margin-inline: calc(-1 * var(--s-2)); padding-inline: var(--s-2) }
+  .hoje-mat {
+    grid-template-columns: minmax(0, 1fr) auto 20px; grid-template-areas: 'id faltas seta' 'msg msg seta' 'meter meter seta';
+    row-gap: var(--s-1); column-gap: var(--s-3);
+  }
+  .hoje-mat-id { grid-area: id }
+  .hoje-mat-msg { grid-area: msg; padding-left: var(--s-4) }
+  .hoje-mat-meter { grid-area: meter; padding: var(--s-1) 0 0 var(--s-4) }
+  .hoje-mat-meter:empty { display: none }
+  .hoje-mat .hoje-faltas { grid-area: faltas }
+  .hoje-mat-seta { grid-area: seta }
+}
