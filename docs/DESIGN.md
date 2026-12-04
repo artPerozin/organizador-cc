@@ -64,7 +64,18 @@ Só estes seis. Mínimo 11 px, e 11 px só no rótulo-olho. Números (notas, hor
 - Espaço base 4: `--s-1:4 --s-2:8 --s-3:12 --s-4:16 --s-5:24 --s-6:32 --s-7:48 --s-8:72`. Margem da página 32 (16 no mobile); 32 entre seções; 12 dentro de itens.
 - Raio: `--r-sm:8` (chips, selos) · `--r-md:12` (botões, inputs, cartões pequenos) · `--r-lg:20` (painéis, diálogo) · `--r-xl:28` (cabeçalho-herói) · `--r-pill:999`.
 - Sombra (tingida de índigo): `--sh-1: 0 1px 2px #1f1d6b12, 0 8px 20px -12px #3a36db40` (cartão arrastável, painel) · `--sh-2: 0 2px 6px #1f1d6b1a, 0 24px 48px -20px #3a36db59` (diálogo, toast, popover). No escuro: sombras pretas.
-- Movimento: `--d-1:120ms --d-2:200ms`, `--ease: cubic-bezier(.25,1,.5,1)`. Sem animação de entrada de página. Só: hover/pressed (120), troca de visão (fade 120), abrir diálogo/toast (200). `prefers-reduced-motion` desliga tudo.
+- Movimento (pedido do dono em 04/12: o app deve ter transições e animações): `--d-1:140ms --d-2:240ms --d-3:420ms`, `--ease: cubic-bezier(.25,1,.5,1)`, `--ease-in: cubic-bezier(.5,0,.75,0)`. Só `transform` e `opacity` (nunca layout). Catálogo:
+  - **Troca de rota:** conteúdo entra com fade + 8 px para cima em `--d-2` (View Transitions API quando existir; senão classe CSS). A casca não anima.
+  - **Troca de visão** (Quadro↔Calendário etc.): cross-fade `--d-2`.
+  - **Listas e grades:** entrada escalonada (30 ms por item, no máximo 8 itens) só na primeira pintura da tela.
+  - **Cartões e botões:** hover eleva 2 px + sombra `--sh-1`→`--sh-2` em `--d-1`; pressed afunda. Cartão arrastado inclina 2°.
+  - **Barras e medidores** (créditos, notas, faltas): crescem do zero em `--d-3` na primeira pintura e animam ao mudar de valor.
+  - **Concluir entrega:** check desenha o traço (stroke-dashoffset) e o cartão desliza para a coluna.
+  - **Diálogo / folha:** escala .96→1 + fade (desktop), sobe de baixo (mobile), backdrop com fade; saída mais rápida que a entrada.
+  - **Toast:** desliza do canto + barra de tempo.
+  - **Tema:** cross-fade de cores em `--d-2`.
+  - **Cabeçalho-herói de Hoje:** gradiente com deriva lenta (20 s, sutil).
+  - `prefers-reduced-motion: reduce` troca tudo por fade de 1 quadro ou nada.
 - Alvos de toque ≥ 44 px; foco visível `outline: 3px solid var(--brand); outline-offset: 2px` (no escuro `--brand-ink`).
 
 ## Casca
@@ -93,8 +104,8 @@ Mobile: ação primária vira botão flutuante acima da tab bar; visões viram s
 | `Segmented` | troca de visão; `aria-pressed`/tabs |
 | `Field` + `Input`/`Select`/`Textarea` | rótulo sempre visível; erro abaixo do campo com `aria-describedby`; valida no blur, limpa ao digitar |
 | `Dialog` | único `<dialog>` do app: título, corpo, rodapé fixo [Cancelar][Salvar]; "Excluir" à esquerda; foco no primeiro campo; devolve o foco; folha inferior no mobile |
-| `confirmar()` | passo de confirmação **dentro do mesmo sistema** (um `<dialog>` próprio aberto por cima via `showModal`, portanto na top layer); nomeia o que será apagado |
-| `toast()` | `role=status` polite, 4 s, pausa no hover/foco, ação **Desfazer** em exclusões e conclusões |
+| `confirmar()` / `confirmarExclusao()` | **SweetAlert2 tematizado** (pedido do dono): `customClass` + `buttonsStyling:false`, tokens do tema claro/escuro, ícones nas cores de status do sistema, fontes do sistema, `showClass`/`hideClass` com as animações do catálogo. `titleText`/`text` (nunca HTML). Para aparecer **por cima** de um `Dialog` aberto, usa `target: dialog[open] mais recente ?? body`. Nomeia o que será apagado |
+| `toast()` | toast do SweetAlert2 tematizado: 4 s, barra de tempo, pausa no hover/foco, acima da tab bar no mobile, botão **Desfazer** em exclusões e conclusões |
 | `Pill` (status) | fundo tingido + texto + glifo SVG; nunca só cor |
 | `Tag` (tipo de entrega) | neutra, rótulo-olho |
 | `MateriaDot` / cor por matéria | `corDaMateria(state, id)` estável dentro do semestre |
@@ -102,7 +113,7 @@ Mobile: ação primária vira botão flutuante acima da tab bar; visões viram s
 | `Icon` | conjunto único de SVG de traço 1,75; todo botão só-ícone tem `aria-label` e `title` |
 | `Progress`, `Meter` | barras de créditos e de notas (marca do 6,0 em tinta neutra) |
 
-**SweetAlert2 sai** (dependência removida). Nenhuma tela define cor, raio, sombra ou tamanho de fonte fora dos tokens. Um só `.sr-only`.
+**SweetAlert2 fica, tematizado, atrás de uma única porta (`ui/feedback.ts`).** Nenhuma tela define cor, raio, sombra ou tamanho de fonte fora dos tokens. Um só `.sr-only`.
 
 ## Telas
 - **Hoje:** cabeçalho-herói em `--grad-brand` com raio `--r-xl`: rótulo-olho "SEXTA · 04 DEZ · 2026/2", título "Hoje" em display, e a frase que importa ("Próxima aula: EDA II às 19:00 · F-205" ou "Sem aulas hoje"). Abaixo, uma coluna de até 760 px, seções sem caixa separadas por espaço: **Atrasadas** (só se houver; com marcar entregue) · **Agenda de hoje** (linha do tempo com "agora") · **Próximos 7 dias** · **Aguardando nota** (provas passadas, atalho "Lançar nota") · **Suas matérias** (uma linha por matéria: ponto de cor, sigla, "precisa de 6,4 no que falta", faltas "3 de 15"). Vazio total: "Nenhuma matéria neste semestre" + "Escolher matérias".

@@ -43,7 +43,7 @@ HTML injetável pelo título do SweetAlert2 · sem recuperar senha / apagar dado
 | Quadro de entregas | **Corrigir** (ordem por prazo, urgência, mesmas ações do calendário) | Escolha recente do dono; bug de ordenação |
 | Sincronização com a nuvem | **Reformular** | C1, C2, A1 |
 | Modelo de dados | **Reformular** (v2: semestre atual + histórico) | A3, A4 |
-| Diálogos (SweetAlert2 + Modal) | **Reformular** (um só sistema; SweetAlert2 sai) | C3 |
+| Diálogos (SweetAlert2 + Modal) | **Reformular** (SweetAlert2 tematizado e aberto dentro do diálogo ativo) | C3 |
 | Design system e casca | **Reformular** | Sem escala; direção visual nova pedida pelo dono |
 | Semana "Mês" | **Remover** | Repete o Calendário de Entregas |
 | Notas "Simulador" como visão separada | **Fundir** em Notas (visão geral + detalhe) | Duplicava o resumo |
